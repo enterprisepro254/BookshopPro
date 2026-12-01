@@ -587,6 +587,7 @@
             border-radius: 7px;
             font-size: 13px;
             color: #0f172a;
+            background: #ffffff;
         }
 
         .file-picker-box {
@@ -625,6 +626,24 @@
             font-weight: 700;
         }
 
+        .balance-preview-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .balance-preview-box strong {
+            font-size: 15px;
+            color: #15803d;
+        }
+
         /* ================= MODALS ================= */
         .modal-backdrop {
             display: none;
@@ -640,9 +659,11 @@
             background: #ffffff;
             border-radius: 12px;
             padding: 24px;
-            width: 440px;
+            width: 460px;
             max-width: 92%;
             border: 1px solid var(--border);
+            max-height: 92vh;
+            overflow-y: auto;
         }
 
         .modal-card h3 { margin-bottom: 14px; font-size: 18px; }
@@ -1081,72 +1102,116 @@
     </div>
 
     <!-- ==================== MODALS ==================== -->
+    <!-- Add / Edit Stock Modal (Updated ONLY) -->
     <div class="modal-backdrop" id="stockModal">
         <div class="modal-card">
-            <h3 id="stockModalHeading">Add Stock Item</h3>
+            <h3 id="stockModalHeading">Add New Stock</h3>
             <form id="stockItemForm" style="display:flex; flex-direction:column; gap:10px;">
                 <input type="hidden" id="editStockId">
-                <div>
-                    <label class="s-label" style="margin-top:0;">Category</label>
-                    <input type="text" id="mStockCat" class="s-input" placeholder="e.g. Stationery, Story books, text book" required>
-                </div>
+                <input type="hidden" id="mStockSoldPc" value="0">
+                <input type="hidden" id="mStockReorder" value="3">
+
                 <div class="form-grid-2">
                     <div>
-                        <label class="s-label" style="margin-top:0;">Shelf</label>
-                        <input type="text" id="mStockShelf" class="s-input" list="shelfPresets" placeholder="General Stationeries Shelf">
-                        <datalist id="shelfPresets">
-                            <option value="Pre-Primary School Shelf">
-                            <option value="Lower Primary School Shelf">
-                            <option value="Upper Primary School Shelf">
-                            <option value="Junior Secondary School Shelf">
-                            <option value="Senior Secondary School Shelf">
-                            <option value="General Stationeries Shelf">
-                            <option value="Not assigned to a shelf">
-                        </datalist>
+                        <label class="s-label" style="margin-top:0;">Category</label>
+                        <select id="mStockCat" class="s-input" required>
+                            <option value="Stationery">Stationery</option>
+                            <option value="Story books">Story books</option>
+                            <option value="Exercise book">Exercise book</option>
+                            <option value="text book">text book</option>
+                            <option value="Textbooks">Textbooks</option>
+                            <option value="Pre-Primary Books">Pre-Primary Books</option>
+                            <option value="Lower Primary Books">Lower Primary Books</option>
+                            <option value="Upper Primary Books">Upper Primary Books</option>
+                            <option value="Junior Secondary Books">Junior Secondary Books</option>
+                            <option value="Senior Secondary Books">Senior Secondary Books</option>
+                            <option value="Revision Guides">Revision Guides</option>
+                            <option value="Art & Craft">Art & Craft</option>
+                        </select>
                     </div>
+
                     <div>
-                        <label class="s-label" style="margin-top:0;">Grade (optional)</label>
-                        <input type="text" id="mStockGrade" class="s-input" placeholder="e.g. Grade 2, Grade 8">
+                        <label class="s-label" style="margin-top:0;">Shelf</label>
+                        <select id="mStockShelf" class="s-input" required>
+                            <option value="General Stationeries Shelf">General Stationeries Shelf</option>
+                            <option value="Pre-Primary School Shelf">Pre-Primary School Shelf</option>
+                            <option value="Lower Primary School Shelf">Lower Primary School Shelf</option>
+                            <option value="Upper Primary School Shelf">Upper Primary School Shelf</option>
+                            <option value="Junior Secondary School Shelf">Junior Secondary School Shelf</option>
+                            <option value="Senior Secondary School Shelf">Senior Secondary School Shelf</option>
+                            <option value="Not assigned to a shelf">Not assigned to a shelf</option>
+                        </select>
                     </div>
                 </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Grade</label>
+                        <select id="mStockGrade" class="s-input">
+                            <option value="">None / General</option>
+                            <option value="PP1">PP1</option>
+                            <option value="PP2">PP2</option>
+                            <option value="Grade 1">Grade 1</option>
+                            <option value="Grade 2">Grade 2</option>
+                            <option value="Grade 3">Grade 3</option>
+                            <option value="Grade 4">Grade 4</option>
+                            <option value="Grade 5">Grade 5</option>
+                            <option value="Grade 6">Grade 6</option>
+                            <option value="Grade 7">Grade 7</option>
+                            <option value="Grade 8">Grade 8</option>
+                            <option value="Grade 9">Grade 9</option>
+                            <option value="Form 1">Form 1</option>
+                            <option value="Form 2">Form 2</option>
+                            <option value="Form 3">Form 3</option>
+                            <option value="Form 4">Form 4</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Unit</label>
+                        <select id="mStockUnit" class="s-input" required>
+                            <option value="Pc">Pc</option>
+                            <option value="Box">Box</option>
+                            <option value="Ream">Ream</option>
+                            <option value="Pack">Pack</option>
+                            <option value="Dozen">Dozen</option>
+                            <option value="Copy">Copy</option>
+                        </select>
+                    </div>
+                </div>
+
                 <div>
                     <label class="s-label" style="margin-top:0;">Item Name</label>
                     <input type="text" id="mStockName" class="s-input" placeholder="e.g. Elimu attendance register" required>
                 </div>
+
                 <div class="form-grid-2">
                     <div>
-                        <label class="s-label" style="margin-top:0;">Unit</label>
-                        <input type="text" id="mStockUnit" class="s-input" placeholder="e.g. Box, Pc, Ream">
+                        <label class="s-label" style="margin-top:0;">PCS PER UNIT</label>
+                        <input type="number" id="mStockPcsPerUnit" class="s-input" min="1" value="1" oninput="updateCurrentStockBalancePreview()">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">PURSHASED UNIT</label>
+                        <input type="number" id="mStockPurchasedUnit" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Opening / Direct Stock (PCS)</label>
+                        <input type="number" id="mStockQty" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
                     </div>
                     <div>
                         <label class="s-label" style="margin-top:0;">Price (KSh)</label>
                         <input type="number" id="mStockPrice" class="s-input" min="0" value="0" required>
                     </div>
                 </div>
-                <div class="form-grid-2">
-                    <div>
-                        <label class="s-label" style="margin-top:0;">PCS PER UNIT</label>
-                        <input type="number" id="mStockPcsPerUnit" class="s-input" min="1" value="1">
-                    </div>
-                    <div>
-                        <label class="s-label" style="margin-top:0;">PURSHASED UNIT</label>
-                        <input type="number" id="mStockPurchasedUnit" class="s-input" min="0" value="0">
-                    </div>
+
+                <div class="balance-preview-box">
+                    <span>Current Stock Balance</span>
+                    <strong id="modalCurrentStockBalance">0 pcs</strong>
                 </div>
-                <div class="form-grid-2">
-                    <div>
-                        <label class="s-label" style="margin-top:0;">SOLD PC</label>
-                        <input type="number" id="mStockSoldPc" class="s-input" min="0" value="0">
-                    </div>
-                    <div>
-                        <label class="s-label" style="margin-top:0;">In Stock (PCS)</label>
-                        <input type="number" id="mStockQty" class="s-input" min="0" value="0" required>
-                    </div>
-                </div>
-                <div>
-                    <label class="s-label" style="margin-top:0;">Reorder At</label>
-                    <input type="number" id="mStockReorder" class="s-input" min="0" value="3" required>
-                </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn-outline" onclick="closeModal('stockModal')">Cancel</button>
                     <button type="submit" class="btn-teal">Save</button>
@@ -1379,16 +1444,58 @@
         function openModal(id) { document.getElementById(id).style.display = 'flex'; }
         function closeModal(id) { document.getElementById(id).style.display = 'none'; }
 
+        function ensureSelectOption(selectEl, val) {
+            if (!val) return;
+            const exists = Array.from(selectEl.options).some(o => o.value === val);
+            if (!exists) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                selectEl.appendChild(opt);
+            }
+        }
+
+        function computeModalBalance() {
+            const pcsPerUnit = Math.max(1, Number(document.getElementById('mStockPcsPerUnit').value) || 1);
+            const purchasedUnit = Math.max(0, Number(document.getElementById('mStockPurchasedUnit').value) || 0);
+            const soldPc = Math.max(0, Number(document.getElementById('mStockSoldPc').value) || 0);
+            const directQty = Math.max(0, Number(document.getElementById('mStockQty').value) || 0);
+            const editId = document.getElementById('editStockId').value;
+
+            if (purchasedUnit > 0) {
+                return Math.max(0, (purchasedUnit * pcsPerUnit) - soldPc);
+            }
+            if (!editId) {
+                return directQty;
+            }
+            return directQty;
+        }
+
+        function updateCurrentStockBalancePreview() {
+            const bal = computeModalBalance();
+            document.getElementById('modalCurrentStockBalance').textContent = `${bal} pcs`;
+        }
+
         function openStockModal(item = null) {
             document.getElementById('stockItemForm').reset();
+            const catSel = document.getElementById('mStockCat');
+            const shelfSel = document.getElementById('mStockShelf');
+            const gradeSel = document.getElementById('mStockGrade');
+            const unitSel = document.getElementById('mStockUnit');
+
             if (item) {
                 document.getElementById('stockModalHeading').textContent = 'Edit Stock Item';
                 document.getElementById('editStockId').value = item.id;
-                document.getElementById('mStockCat').value = item.category || '';
-                document.getElementById('mStockShelf').value = item.shelf || 'Not assigned to a shelf';
-                document.getElementById('mStockGrade').value = item.grade || '';
+                ensureSelectOption(catSel, item.category);
+                ensureSelectOption(shelfSel, item.shelf);
+                ensureSelectOption(gradeSel, item.grade);
+                ensureSelectOption(unitSel, item.unit);
+
+                catSel.value = item.category || 'Stationery';
+                shelfSel.value = item.shelf || 'Not assigned to a shelf';
+                gradeSel.value = item.grade || '';
+                unitSel.value = item.unit || 'Pc';
                 document.getElementById('mStockName').value = item.name || '';
-                document.getElementById('mStockUnit').value = item.unit || '';
                 document.getElementById('mStockPrice').value = item.price ?? 0;
                 document.getElementById('mStockPcsPerUnit').value = item.pcsPerUnit ?? 1;
                 document.getElementById('mStockPurchasedUnit').value = item.purchasedUnit ?? 0;
@@ -1396,27 +1503,49 @@
                 document.getElementById('mStockQty').value = item.inStock ?? 0;
                 document.getElementById('mStockReorder').value = item.reorderAt ?? 3;
             } else {
-                document.getElementById('stockModalHeading').textContent = 'Add Stock Item';
+                document.getElementById('stockModalHeading').textContent = 'Add New Stock';
                 document.getElementById('editStockId').value = '';
+                catSel.value = 'Stationery';
+                shelfSel.value = 'General Stationeries Shelf';
+                gradeSel.value = '';
+                unitSel.value = 'Pc';
+                document.getElementById('mStockPcsPerUnit').value = 1;
+                document.getElementById('mStockPurchasedUnit').value = 0;
+                document.getElementById('mStockSoldPc').value = 0;
+                document.getElementById('mStockQty').value = 0;
+                document.getElementById('mStockPrice').value = 0;
+                document.getElementById('mStockReorder').value = 3;
             }
+
+            updateCurrentStockBalancePreview();
             openModal('stockModal');
         }
 
         document.getElementById('stockItemForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const editId = document.getElementById('editStockId').value;
+            const existing = editId ? stockItems.find(it => it.id === editId) : null;
+            const pcsPerUnit = Math.max(1, Number(document.getElementById('mStockPcsPerUnit').value) || 1);
+            const purchasedUnit = Math.max(0, Number(document.getElementById('mStockPurchasedUnit').value) || 0);
+            const soldPc = Math.max(0, Number(document.getElementById('mStockSoldPc').value) || 0);
+            const directQty = Math.max(0, Number(document.getElementById('mStockQty').value) || 0);
+
+            const finalInStock = purchasedUnit > 0
+                ? Math.max(0, (purchasedUnit * pcsPerUnit) - soldPc)
+                : directQty;
+
             const payload = {
-                category: document.getElementById('mStockCat').value.trim(),
-                shelf: document.getElementById('mStockShelf').value.trim() || 'Not assigned to a shelf',
-                grade: document.getElementById('mStockGrade').value.trim(),
+                category: document.getElementById('mStockCat').value,
+                shelf: document.getElementById('mStockShelf').value || 'Not assigned to a shelf',
+                grade: document.getElementById('mStockGrade').value,
                 name: document.getElementById('mStockName').value.trim(),
-                unit: document.getElementById('mStockUnit').value.trim(),
+                unit: document.getElementById('mStockUnit').value,
                 price: Math.max(0, Number(document.getElementById('mStockPrice').value)),
-                pcsPerUnit: Math.max(1, Number(document.getElementById('mStockPcsPerUnit').value) || 1),
-                purchasedUnit: Math.max(0, Number(document.getElementById('mStockPurchasedUnit').value) || 0),
-                soldPc: Math.max(0, Number(document.getElementById('mStockSoldPc').value) || 0),
-                inStock: Math.max(0, Number(document.getElementById('mStockQty').value)),
-                reorderAt: Math.max(0, Number(document.getElementById('mStockReorder').value)),
+                pcsPerUnit,
+                purchasedUnit,
+                soldPc,
+                inStock: finalInStock,
+                reorderAt: existing?.reorderAt ?? Math.max(0, Number(document.getElementById('mStockReorder').value) || 3),
                 lastStockDate: todayKey()
             };
 
@@ -2009,12 +2138,10 @@
 
     <!-- ==================== FIREBASE SDK SETUP ==================== -->
     <script type="module">
-        // Import the functions you need from the SDKs you need
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
         import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
         import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
-        // Your web app's Firebase configuration
         const firebaseConfig = {
             apiKey: "AIzaSyBicGgUiEMXeoqnDTouv_Dv3IjO63QLNhY",
             authDomain: "bookshoppro-d0845.firebaseapp.com",
@@ -2026,7 +2153,6 @@
             measurementId: "G-GTJ8NGF3JV"
         };
 
-        // Initialize Firebase
         const app = initializeApp(firebaseConfig);
         const analytics = getAnalytics(app);
         const db = getDatabase(app);
