@@ -530,6 +530,23 @@
         }
         .link-teal:hover { text-decoration: underline; }
 
+        .btn-restock-pill {
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+        .btn-restock-pill:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
         .link-edit {
             background: none;
             border: none;
@@ -546,6 +563,93 @@
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
+        }
+
+        /* ================= NOTIFICATIONS & VIEW-ONLY CHAT ================= */
+        .chat-layout-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 18px;
+            margin-top: 18px;
+            align-items: start;
+        }
+
+        .recent-chat-item {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            background: #f8fafc;
+        }
+
+        .recent-chat-item.active {
+            border-color: var(--teal-btn);
+            background: #f0fdf4;
+        }
+
+        .chat-messages-box {
+            min-height: 220px;
+            max-height: 360px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 12px;
+            background: #f8fafc;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-msg-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+
+        .chat-msg-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        /* View-only protected photo container: no save/download/context menu/drag */
+        .view-only-photo-wrap {
+            position: relative;
+            display: inline-block;
+            max-width: 280px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            margin-top: 6px;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        .view-only-photo-img {
+            display: block;
+            max-width: 100%;
+            max-height: 210px;
+            object-fit: cover;
+            pointer-events: none;
+            -webkit-user-drag: none;
+            user-select: none;
+        }
+
+        .view-only-badge {
+            position: absolute;
+            bottom: 6px;
+            right: 6px;
+            background: rgba(7, 30, 38, 0.82);
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            pointer-events: none;
         }
 
         /* ================= SETTINGS VIEW ================= */
@@ -674,6 +778,7 @@
             .settings-mid-grid { grid-template-columns: 1fr; }
             .kpi-row { grid-template-columns: repeat(2, 1fr); }
             .mid-grid { grid-template-columns: 1fr; }
+            .chat-layout-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -731,7 +836,7 @@
                 <button class="nav-pill" data-tab="tabDashboard">Dashboard</button>
                 <button class="nav-pill active" data-tab="tabStock">Stock</button>
                 <button class="nav-pill" data-tab="tabSalesLedger">Sales Ledger</button>
-                <button class="nav-pill admin-only" data-tab="tabExpenses">Expenses</button>
+                <button class="nav-pill" data-tab="tabExpenses">Expenses</button>
                 <button class="nav-pill admin-only" data-tab="tabReports">Reports</button>
                 <button class="nav-pill" data-tab="tabNotifications">Notifications</button>
                 <button class="nav-pill admin-only" data-tab="tabSettings">Settings</button>
@@ -767,7 +872,7 @@
                 <div class="card-box quick-links-bar">
                     <span class="quick-links-label">QUICK LINKS</span>
                     <button class="btn-teal" onclick="openSaleModal()">+ Record Sale</button>
-                    <button class="btn-crimson admin-only" onclick="openExpenseModal()">+ Log Expense</button>
+                    <button class="btn-crimson" onclick="openExpenseModal()">+ Log Expense</button>
                 </div>
 
                 <div class="kpi-row">
@@ -880,6 +985,7 @@
                                 <th>IN STOCK</th>
                                 <th>PRICE (KSH)</th>
                                 <th></th>
+                                <th>RESTOCK</th>
                                 <th>ACTION</th>
                             </tr>
                         </thead>
@@ -914,7 +1020,7 @@
                 </div>
             </section>
 
-            <!-- ==================== EXPENSES (ADMIN) ==================== -->
+            <!-- ==================== EXPENSES ==================== -->
             <section id="tabExpenses" class="section-panel">
                 <h1 class="page-heading">Expenses</h1>
                 <div class="card-box">
@@ -939,6 +1045,39 @@
             <!-- ==================== REPORTS (ADMIN) ==================== -->
             <section id="tabReports" class="section-panel">
                 <h1 class="page-heading">Reports</h1>
+
+                <div class="card-box">
+                    <div class="box-title">Custom Report</div>
+                    <p class="box-subtitle">Generate a custom report for sales, expenses, or both within a selected period.</p>
+
+                    <div class="form-grid-2" style="grid-template-columns: repeat(3, minmax(160px, 1fr)); gap: 12px; align-items: end;">
+                        <div>
+                            <label class="s-label" style="margin-top:0;">Report Type</label>
+                            <select id="customReportType" class="s-input">
+                                <option value="both">Sales & Expenses (Both)</option>
+                                <option value="sales">Sales Only</option>
+                                <option value="expenses">Expenses Only</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="s-label" style="margin-top:0;">From Date</label>
+                            <input type="date" id="customReportFrom" class="s-input">
+                        </div>
+                        <div>
+                            <label class="s-label" style="margin-top:0;">To Date</label>
+                            <input type="date" id="customReportTo" class="s-input">
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+                        <button type="button" class="btn-teal" onclick="generateCustomReport()">Generate Custom Report</button>
+                        <button type="button" class="btn-outline" onclick="exportCustomReportExcel()">Export Custom Excel</button>
+                        <button type="button" class="btn-outline" onclick="window.print()">Print / Save PDF</button>
+                    </div>
+
+                    <div id="customReportOutput" style="margin-top:18px;"></div>
+                </div>
+
                 <div class="card-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                         <div class="box-title" style="margin-bottom:0;">Summary & Exports</div>
@@ -963,6 +1102,45 @@
             <section id="tabNotifications" class="section-panel">
                 <h1 class="page-heading">Notifications</h1>
                 <div class="card-box" id="notificationsBody"></div>
+
+                <div class="chat-layout-grid">
+                    <div class="card-box" style="margin-bottom:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+                            <div class="box-title" style="margin-bottom:0;">Recent Chats</div>
+                            <button type="button" class="btn-teal" style="padding:6px 11px; font-size:12px;" onclick="openNewChatModal()">+ New Chat</button>
+                        </div>
+                        <div id="recentChatsList"></div>
+                    </div>
+
+                    <div class="card-box" style="margin-bottom:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+                            <div>
+                                <div class="box-title" id="activeChatTitle" style="margin-bottom:2px;">Select or start a chat</div>
+                                <div class="box-subtitle" id="activeChatSub" style="margin-bottom:0;">Shared photos are view-only and cannot be saved or downloaded.</div>
+                            </div>
+                        </div>
+
+                        <div id="chatMessagesBox" class="chat-messages-box">
+                            <div style="color:var(--text-muted); font-size:13px;">No chat selected yet. Click "+ New Chat" to start.</div>
+                        </div>
+
+                        <form id="chatSendForm" style="display:flex; flex-direction:column; gap:10px;">
+                            <div id="chatPhotoPreviewRow" style="display:none; align-items:center; gap:10px;">
+                                <div class="view-only-photo-wrap" style="max-width:140px;">
+                                    <img id="chatPhotoDraftImg" class="view-only-photo-img" style="max-height:95px;" alt="Draft photo">
+                                    <span class="view-only-badge">View Only</span>
+                                </div>
+                                <button type="button" class="btn-outline" style="padding:5px 10px; font-size:12px;" onclick="clearDraftChatPhoto()">Remove Photo</button>
+                            </div>
+
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <input type="text" id="chatMessageInput" class="s-input" style="flex:1; min-width:180px;" placeholder="Type a message...">
+                                <button type="button" class="btn-outline" onclick="openCameraModal()">📷 Take Photo</button>
+                                <button type="submit" class="btn-teal">Send</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             </section>
 
             <!-- ==================== SETTINGS (ADMIN) ==================== -->
@@ -1102,7 +1280,7 @@
     </div>
 
     <!-- ==================== MODALS ==================== -->
-    <!-- Add / Edit Stock Modal (Updated ONLY) -->
+    <!-- Add / Edit Stock Modal -->
     <div class="modal-backdrop" id="stockModal">
         <div class="modal-card">
             <h3 id="stockModalHeading">Add New Stock</h3>
@@ -1110,6 +1288,11 @@
                 <input type="hidden" id="editStockId">
                 <input type="hidden" id="mStockSoldPc" value="0">
                 <input type="hidden" id="mStockReorder" value="3">
+
+                <div>
+                    <label class="s-label" style="margin-top:0;">Item Name</label>
+                    <input type="text" id="mStockName" class="s-input" placeholder="e.g. Elimu attendance register" required>
+                </div>
 
                 <div class="form-grid-2">
                     <div>
@@ -1180,11 +1363,6 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="s-label" style="margin-top:0;">Item Name</label>
-                    <input type="text" id="mStockName" class="s-input" placeholder="e.g. Elimu attendance register" required>
-                </div>
-
                 <div class="form-grid-2">
                     <div>
                         <label class="s-label" style="margin-top:0;">PCS PER UNIT</label>
@@ -1192,18 +1370,29 @@
                     </div>
                     <div>
                         <label class="s-label" style="margin-top:0;">PURSHASED UNIT</label>
-                        <input type="number" id="mStockPurchasedUnit" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
+                        <input type="number" id="mStockPurchasedUnit" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview(); updateTotalBuyingPricePreview();">
                     </div>
                 </div>
 
                 <div class="form-grid-2">
                     <div>
-                        <label class="s-label" style="margin-top:0;">Opening / Direct Stock (PCS)</label>
-                        <input type="number" id="mStockQty" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
+                        <label class="s-label" style="margin-top:0;">Price PER UNIT (KSh)</label>
+                        <input type="number" id="mStockUnitCost" class="s-input" min="0" value="0" oninput="updateTotalBuyingPricePreview()">
                     </div>
                     <div>
-                        <label class="s-label" style="margin-top:0;">Price (KSh)</label>
+                        <label class="s-label" style="margin-top:0;">Total Buying Price (KSH)</label>
+                        <input type="number" id="mStockTotalBuyingPrice" class="s-input" min="0" value="0">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Selling Price per pc</label>
                         <input type="number" id="mStockPrice" class="s-input" min="0" value="0" required>
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Opening / Direct Stock (PCS)</label>
+                        <input type="number" id="mStockQty" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
                     </div>
                 </div>
 
@@ -1215,6 +1404,45 @@
                 <div class="modal-footer">
                     <button type="button" class="btn-outline" onclick="closeModal('stockModal')">Cancel</button>
                     <button type="submit" class="btn-teal">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Restock Modal -->
+    <div class="modal-backdrop" id="restockModal">
+        <div class="modal-card">
+            <h3>Restock Item</h3>
+            <p class="box-subtitle" id="restockModalSubtitle"></p>
+            <form id="restockForm" style="display:flex; flex-direction:column; gap:10px;">
+                <input type="hidden" id="restockItemId">
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Add Units</label>
+                        <input type="number" id="restockUnitsInput" class="s-input" min="0" value="1" oninput="updateRestockPreview(); updateRestockTotalPaid();">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Or Add PCS</label>
+                        <input type="number" id="restockDirectPcsInput" class="s-input" min="0" value="0" oninput="updateRestockPreview(); updateRestockTotalPaid();">
+                    </div>
+                </div>
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Unit/Pc price</label>
+                        <input type="number" id="restockUnitPcPriceInput" class="s-input" min="0" value="1" oninput="updateRestockTotalPaid()">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Total Paid</label>
+                        <input type="number" id="restockTotalPaidInput" class="s-input" min="0" value="0">
+                    </div>
+                </div>
+                <div class="balance-preview-box">
+                    <span>New Stock Balance</span>
+                    <strong id="restockNewBalancePreview">0 pcs</strong>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" onclick="closeModal('restockModal')">Cancel</button>
+                    <button type="submit" class="btn-teal">Save Restock</button>
                 </div>
             </form>
         </div>
@@ -1252,25 +1480,63 @@
         </div>
     </div>
 
+    <!-- Record Sale Modal -->
     <div class="modal-backdrop" id="saleModal">
         <div class="modal-card">
             <h3>Record Sale</h3>
             <form id="saleForm" style="display:flex; flex-direction:column; gap:10px;">
                 <div>
-                    <label class="s-label" style="margin-top:0;">Select Item</label>
-                    <select id="saleItemSelect" class="s-input" required></select>
+                    <label class="s-label" style="margin-top:0;">Select Item or search</label>
+                    <input type="text" id="saleItemSearchInput" class="s-input" placeholder="Search item name..." oninput="filterSaleItemDropdown()">
+                    <select id="saleItemSelect" class="s-input" style="margin-top:6px;" required onchange="syncSaleItemPrice()"></select>
                 </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Unit Sold</label>
+                        <input type="number" id="saleQtyInput" class="s-input" min="1" value="1" required oninput="recalcSaleAmounts()">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Unit Price</label>
+                        <input type="number" id="saleUnitPriceInput" class="s-input" min="0" value="0" oninput="recalcSaleAmounts()">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Total Amount</label>
+                        <input type="number" id="saleTotalAmountInput" class="s-input" min="0" value="0" oninput="recalcCreditFromPaid()">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Paid Amount</label>
+                        <input type="number" id="salePaidAmountInput" class="s-input" min="0" value="0" oninput="recalcCreditFromPaid()">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Discount</label>
+                        <input type="number" id="saleDiscountInput" class="s-input" min="0" value="0" oninput="recalcSaleAmounts()">
+                    </div>
+                    <div>
+                        <label class="s-label" style="margin-top:0;">Credit</label>
+                        <input type="number" id="saleCreditInput" class="s-input" min="0" value="0">
+                    </div>
+                </div>
+
                 <div>
-                    <label class="s-label" style="margin-top:0;">Quantity</label>
-                    <input type="number" id="saleQtyInput" class="s-input" min="1" value="1" required>
+                    <label class="s-label" style="margin-top:0;">Credited to:</label>
+                    <input type="text" id="saleCreditedToInput" class="s-input" placeholder="Customer / borrower name">
                 </div>
+
                 <div>
                     <label class="s-label" style="margin-top:0;">Payment Method</label>
                     <select id="saleMethodInput" class="s-input">
-                        <option value="Cash">Physical Cash</option>
-                        <option value="M-Pesa">M-Pesa Paybill/Till</option>
+                        <option value="Cash">Cash</option>
+                        <option value="M-Pesa">M-Pesa</option>
                     </select>
                 </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn-outline" onclick="closeModal('saleModal')">Cancel</button>
                     <button type="submit" class="btn-teal">Save Sale</button>
@@ -1303,6 +1569,37 @@
         </div>
     </div>
 
+    <!-- New Chat Modal -->
+    <div class="modal-backdrop" id="newChatModal">
+        <div class="modal-card">
+            <h3>Start New Chat</h3>
+            <form id="newChatForm" style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label class="s-label" style="margin-top:0;">Chat Topic / Participant</label>
+                    <input type="text" id="newChatTopicInput" class="s-input" placeholder="e.g. Stock Delivery or Staff Shift" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" onclick="closeModal('newChatModal')">Cancel</button>
+                    <button type="submit" class="btn-teal">Create Chat</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Take Photo Camera Modal -->
+    <div class="modal-backdrop" id="cameraModal">
+        <div class="modal-card">
+            <h3>Take Photo</h3>
+            <p class="box-subtitle">Capture a photo to share in chat (view-only for recipients).</p>
+            <video id="cameraVideoPreview" autoplay playsinline style="width:100%; border-radius:8px; background:#0f172a; max-height:240px;"></video>
+            <canvas id="cameraCaptureCanvas" style="display:none;"></canvas>
+            <div class="modal-footer">
+                <button type="button" class="btn-outline" onclick="closeCameraModal()">Cancel</button>
+                <button type="button" class="btn-teal" onclick="capturePhotoFromCamera()">Capture Photo</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const DEFAULT_USERS = [
             { name: 'Administrator', username: 'admin', password: 'admin123', role: 'Admin' },
@@ -1324,13 +1621,34 @@
             receiptMsg: 'Thank you for your patronage'
         };
 
+        const DEFAULT_CHATS = [
+            {
+                id: 'chat-general',
+                title: 'Shop Floor & Stock Updates',
+                updatedAt: new Date().toLocaleTimeString(),
+                messages: []
+            }
+        ];
+
         let usersList = JSON.parse(localStorage.getItem('bsp_users_v4')) || structuredClone(DEFAULT_USERS);
         let stockItems = JSON.parse(localStorage.getItem('bsp_stock_v4')) || structuredClone(DEFAULT_STOCK);
         let salesRecords = JSON.parse(localStorage.getItem('bsp_sales_v4')) || [];
         let expenseRecords = JSON.parse(localStorage.getItem('bsp_expenses_v4')) || [];
         let shopConfig = JSON.parse(localStorage.getItem('bsp_shop_v4')) || structuredClone(DEFAULT_SHOP);
+        let chatThreads = JSON.parse(localStorage.getItem('bsp_chats_v4')) || structuredClone(DEFAULT_CHATS);
+        let activeChatId = chatThreads[0]?.id || null;
+        let draftChatPhotoDataUrl = '';
+        let cameraMediaStream = null;
         let currentUser = null;
         let isApplyingCloudSnapshot = false;
+        let lastCustomReportRows = [];
+
+        // Block context menu / saving on view-only shared photos
+        document.addEventListener('contextmenu', (e) => {
+            if (e.target.closest('.view-only-photo-wrap') || e.target.classList?.contains('view-only-photo-img')) {
+                e.preventDefault();
+            }
+        });
 
         function persistAll(skipCloud = false) {
             localStorage.setItem('bsp_users_v4', JSON.stringify(usersList));
@@ -1338,6 +1656,7 @@
             localStorage.setItem('bsp_sales_v4', JSON.stringify(salesRecords));
             localStorage.setItem('bsp_expenses_v4', JSON.stringify(expenseRecords));
             localStorage.setItem('bsp_shop_v4', JSON.stringify(shopConfig));
+            localStorage.setItem('bsp_chats_v4', JSON.stringify(chatThreads));
 
             if (!skipCloud && !isApplyingCloudSnapshot && window.BookShopCloud?.pushState) {
                 window.BookShopCloud.pushState({
@@ -1345,7 +1664,8 @@
                     stockItems,
                     salesRecords,
                     expenseRecords,
-                    shopConfig
+                    shopConfig,
+                    chatThreads
                 });
             }
         }
@@ -1418,19 +1738,20 @@
 
             if (!adminFlag) {
                 const activeSec = document.querySelector('.section-panel.active');
-                if (activeSec && ['tabExpenses', 'tabReports', 'tabSettings'].includes(activeSec.id)) {
+                if (activeSec && ['tabReports', 'tabSettings'].includes(activeSec.id)) {
                     switchNav('tabStock');
                 }
             }
 
             syncSettingsInputs();
+            initCustomReportDates();
             document.getElementById('loginView').style.display = 'none';
             document.getElementById('dashboardApp').style.display = 'block';
             renderAll();
         }
 
         function switchNav(tabId) {
-            if (!isAdmin() && ['tabExpenses', 'tabReports', 'tabSettings'].includes(tabId)) return;
+            if (!isAdmin() && ['tabReports', 'tabSettings'].includes(tabId)) return;
             document.querySelectorAll('.nav-pill').forEach(p => p.classList.toggle('active', p.dataset.tab === tabId));
             document.querySelectorAll('.section-panel').forEach(s => s.classList.toggle('active', s.id === tabId));
             renderAll();
@@ -1476,6 +1797,14 @@
             document.getElementById('modalCurrentStockBalance').textContent = `${bal} pcs`;
         }
 
+        function updateTotalBuyingPricePreview() {
+            const units = Math.max(0, Number(document.getElementById('mStockPurchasedUnit').value) || 0);
+            const unitCost = Math.max(0, Number(document.getElementById('mStockUnitCost').value) || 0);
+            if (units > 0 && unitCost > 0) {
+                document.getElementById('mStockTotalBuyingPrice').value = units * unitCost;
+            }
+        }
+
         function openStockModal(item = null) {
             document.getElementById('stockItemForm').reset();
             const catSel = document.getElementById('mStockCat');
@@ -1499,6 +1828,8 @@
                 document.getElementById('mStockPrice').value = item.price ?? 0;
                 document.getElementById('mStockPcsPerUnit').value = item.pcsPerUnit ?? 1;
                 document.getElementById('mStockPurchasedUnit').value = item.purchasedUnit ?? 0;
+                document.getElementById('mStockUnitCost').value = item.unitCost ?? 0;
+                document.getElementById('mStockTotalBuyingPrice').value = item.totalBuyingPrice ?? 0;
                 document.getElementById('mStockSoldPc').value = item.soldPc ?? 0;
                 document.getElementById('mStockQty').value = item.inStock ?? 0;
                 document.getElementById('mStockReorder').value = item.reorderAt ?? 3;
@@ -1511,6 +1842,8 @@
                 unitSel.value = 'Pc';
                 document.getElementById('mStockPcsPerUnit').value = 1;
                 document.getElementById('mStockPurchasedUnit').value = 0;
+                document.getElementById('mStockUnitCost').value = 0;
+                document.getElementById('mStockTotalBuyingPrice').value = 0;
                 document.getElementById('mStockSoldPc').value = 0;
                 document.getElementById('mStockQty').value = 0;
                 document.getElementById('mStockPrice').value = 0;
@@ -1527,6 +1860,8 @@
             const existing = editId ? stockItems.find(it => it.id === editId) : null;
             const pcsPerUnit = Math.max(1, Number(document.getElementById('mStockPcsPerUnit').value) || 1);
             const purchasedUnit = Math.max(0, Number(document.getElementById('mStockPurchasedUnit').value) || 0);
+            const unitCost = Math.max(0, Number(document.getElementById('mStockUnitCost').value) || 0);
+            const totalBuyingPrice = Math.max(0, Number(document.getElementById('mStockTotalBuyingPrice').value) || 0);
             const soldPc = Math.max(0, Number(document.getElementById('mStockSoldPc').value) || 0);
             const directQty = Math.max(0, Number(document.getElementById('mStockQty').value) || 0);
 
@@ -1543,6 +1878,8 @@
                 price: Math.max(0, Number(document.getElementById('mStockPrice').value)),
                 pcsPerUnit,
                 purchasedUnit,
+                unitCost,
+                totalBuyingPrice,
                 soldPc,
                 inStock: finalInStock,
                 reorderAt: existing?.reorderAt ?? Math.max(0, Number(document.getElementById('mStockReorder').value) || 3),
@@ -1562,6 +1899,69 @@
 
             persistAll();
             closeModal('stockModal');
+            renderAll();
+        });
+
+        function openRestockModal(itemId) {
+            const item = stockItems.find(it => it.id === itemId);
+            if (!item) return;
+            document.getElementById('restockItemId').value = item.id;
+            document.getElementById('restockModalSubtitle').textContent =
+                `${item.name} • Current stock: ${item.inStock} pcs (${item.pcsPerUnit || 1} pcs/${item.unit || 'unit'})`;
+            document.getElementById('restockUnitsInput').value = 1;
+            document.getElementById('restockDirectPcsInput').value = 0;
+            document.getElementById('restockUnitPcPriceInput').value = item.unitCost || item.price || 1;
+            updateRestockPreview();
+            updateRestockTotalPaid();
+            openModal('restockModal');
+        }
+
+        function updateRestockPreview() {
+            const id = document.getElementById('restockItemId').value;
+            const item = stockItems.find(it => it.id === id);
+            if (!item) return;
+            const pcsPerUnit = Math.max(1, Number(item.pcsPerUnit) || 1);
+            const addUnits = Math.max(0, Number(document.getElementById('restockUnitsInput').value) || 0);
+            const addPcs = Math.max(0, Number(document.getElementById('restockDirectPcsInput').value) || 0);
+            const addedTotalPcs = (addUnits * pcsPerUnit) + addPcs;
+            document.getElementById('restockNewBalancePreview').textContent =
+                `${Number(item.inStock || 0) + addedTotalPcs} pcs (+${addedTotalPcs} pcs)`;
+        }
+
+        function updateRestockTotalPaid() {
+            const addUnits = Math.max(0, Number(document.getElementById('restockUnitsInput').value) || 0);
+            const addPcs = Math.max(0, Number(document.getElementById('restockDirectPcsInput').value) || 0);
+            const unitPcPrice = Math.max(0, Number(document.getElementById('restockUnitPcPriceInput').value) || 0);
+            const qtyFactor = addUnits > 0 ? addUnits : addPcs;
+            document.getElementById('restockTotalPaidInput').value = qtyFactor * unitPcPrice;
+        }
+
+        document.getElementById('restockForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('restockItemId').value;
+            const item = stockItems.find(it => it.id === id);
+            if (!item) return;
+
+            const pcsPerUnit = Math.max(1, Number(item.pcsPerUnit) || 1);
+            const addUnits = Math.max(0, Number(document.getElementById('restockUnitsInput').value) || 0);
+            const addPcs = Math.max(0, Number(document.getElementById('restockDirectPcsInput').value) || 0);
+            const unitPcPrice = Math.max(0, Number(document.getElementById('restockUnitPcPriceInput').value) || 0);
+            const totalPaid = Math.max(0, Number(document.getElementById('restockTotalPaidInput').value) || 0);
+            const addedTotalPcs = (addUnits * pcsPerUnit) + addPcs;
+
+            if (addedTotalPcs <= 0) {
+                alert('Enter units or pieces to restock.');
+                return;
+            }
+
+            item.purchasedUnit = (Number(item.purchasedUnit) || 0) + addUnits;
+            item.unitCost = unitPcPrice;
+            item.totalBuyingPrice = (Number(item.totalBuyingPrice) || 0) + totalPaid;
+            item.inStock = (Number(item.inStock) || 0) + addedTotalPcs;
+            item.lastStockDate = todayKey();
+
+            persistAll();
+            closeModal('restockModal');
             renderAll();
         });
 
@@ -1628,17 +2028,64 @@
 
         // ================= SALES & EXPENSES =================
         function openSaleModal() {
+            document.getElementById('saleItemSearchInput').value = '';
+            document.getElementById('saleQtyInput').value = 1;
+            document.getElementById('saleDiscountInput').value = 0;
+            document.getElementById('saleCreditedToInput').value = '';
+            filterSaleItemDropdown();
+            syncSaleItemPrice();
+            openModal('saleModal');
+        }
+
+        function filterSaleItemDropdown() {
+            const q = (document.getElementById('saleItemSearchInput')?.value || '').toLowerCase();
             const sel = document.getElementById('saleItemSelect');
-            sel.innerHTML = stockItems.map(it =>
+            const matches = stockItems.filter(it =>
+                it.name.toLowerCase().includes(q) ||
+                (it.category || '').toLowerCase().includes(q) ||
+                (it.shelf || '').toLowerCase().includes(q)
+            );
+            sel.innerHTML = matches.map(it =>
                 `<option value="${it.id}">${it.name}${it.grade ? ` (${it.grade})` : ''} [${it.shelf}] — ${formatKsh(it.price)} (${it.inStock} left)</option>`
             ).join('');
-            openModal('saleModal');
+            syncSaleItemPrice();
+        }
+
+        function syncSaleItemPrice() {
+            const id = document.getElementById('saleItemSelect')?.value;
+            const item = stockItems.find(it => it.id === id);
+            if (item) {
+                document.getElementById('saleUnitPriceInput').value = Number(item.price || 0);
+            }
+            recalcSaleAmounts();
+        }
+
+        function recalcSaleAmounts() {
+            const qty = Math.max(1, Number(document.getElementById('saleQtyInput').value) || 1);
+            const unitPrice = Math.max(0, Number(document.getElementById('saleUnitPriceInput').value) || 0);
+            const discount = Math.max(0, Number(document.getElementById('saleDiscountInput').value) || 0);
+            const total = Math.max(0, (qty * unitPrice) - discount);
+            document.getElementById('saleTotalAmountInput').value = total;
+            document.getElementById('salePaidAmountInput').value = total;
+            document.getElementById('saleCreditInput').value = 0;
+        }
+
+        function recalcCreditFromPaid() {
+            const total = Math.max(0, Number(document.getElementById('saleTotalAmountInput').value) || 0);
+            const paid = Math.max(0, Number(document.getElementById('salePaidAmountInput').value) || 0);
+            document.getElementById('saleCreditInput').value = Math.max(0, total - paid);
         }
 
         document.getElementById('saleForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const itemId = document.getElementById('saleItemSelect').value;
             const qty = Math.max(1, Number(document.getElementById('saleQtyInput').value));
+            const unitPrice = Math.max(0, Number(document.getElementById('saleUnitPriceInput').value) || 0);
+            const discount = Math.max(0, Number(document.getElementById('saleDiscountInput').value) || 0);
+            const total = Math.max(0, Number(document.getElementById('saleTotalAmountInput').value) || ((qty * unitPrice) - discount));
+            const paidAmount = Math.max(0, Number(document.getElementById('salePaidAmountInput').value) || 0);
+            const credit = Math.max(0, Number(document.getElementById('saleCreditInput').value) || Math.max(0, total - paidAmount));
+            const creditedTo = document.getElementById('saleCreditedToInput').value.trim();
             const method = document.getElementById('saleMethodInput').value;
             const item = stockItems.find(it => it.id === itemId);
             if (!item) return;
@@ -1660,8 +2107,13 @@
                 mappedName: item.mappedName || '—',
                 shelf: item.shelf,
                 qty,
+                unitPrice,
+                discount,
+                paidAmount,
+                credit,
+                creditedTo: creditedTo || '—',
                 method,
-                total: item.price * qty
+                total
             });
 
             persistAll();
@@ -1671,13 +2123,11 @@
         });
 
         function openExpenseModal() {
-            if (!isAdmin()) return;
             openModal('expenseModal');
         }
 
         document.getElementById('expenseForm').addEventListener('submit', (e) => {
             e.preventDefault();
-            if (!isAdmin()) return;
             expenseRecords.unshift({
                 dayKey: todayKey(),
                 dateLabel: new Date().toLocaleDateString(),
@@ -1690,6 +2140,272 @@
             e.target.reset();
             renderAll();
         });
+
+        // ================= NOTIFICATIONS & VIEW-ONLY PHOTO CHAT =================
+        function openNewChatModal() {
+            document.getElementById('newChatTopicInput').value = '';
+            openModal('newChatModal');
+        }
+
+        document.getElementById('newChatForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('newChatTopicInput').value.trim();
+            if (!title) return;
+            const newThread = {
+                id: 'chat-' + Date.now(),
+                title,
+                updatedAt: new Date().toLocaleTimeString(),
+                messages: []
+            };
+            chatThreads.unshift(newThread);
+            activeChatId = newThread.id;
+            persistAll();
+            closeModal('newChatModal');
+            renderChatSection();
+        });
+
+        function selectChatThread(chatId) {
+            activeChatId = chatId;
+            renderChatSection();
+        }
+
+        function clearDraftChatPhoto() {
+            draftChatPhotoDataUrl = '';
+            document.getElementById('chatPhotoDraftImg').src = '';
+            document.getElementById('chatPhotoPreviewRow').style.display = 'none';
+        }
+
+        async function openCameraModal() {
+            openModal('cameraModal');
+            try {
+                if (navigator.mediaDevices?.getUserMedia) {
+                    cameraMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                    document.getElementById('cameraVideoPreview').srcObject = cameraMediaStream;
+                } else {
+                    alert('Camera is not supported on this browser/device.');
+                }
+            } catch (_) {
+                alert('Unable to access camera. Please check camera permission.');
+            }
+        }
+
+        function stopCameraStream() {
+            if (cameraMediaStream) {
+                cameraMediaStream.getTracks().forEach(t => t.stop());
+                cameraMediaStream = null;
+            }
+            const vid = document.getElementById('cameraVideoPreview');
+            if (vid) vid.srcObject = null;
+        }
+
+        function closeCameraModal() {
+            stopCameraStream();
+            closeModal('cameraModal');
+        }
+
+        function capturePhotoFromCamera() {
+            const vid = document.getElementById('cameraVideoPreview');
+            const canvas = document.getElementById('cameraCaptureCanvas');
+            if (!vid || !vid.videoWidth) {
+                alert('No camera feed available to capture.');
+                return;
+            }
+            canvas.width = vid.videoWidth;
+            canvas.height = vid.videoHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+            draftChatPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            document.getElementById('chatPhotoDraftImg').src = draftChatPhotoDataUrl;
+            document.getElementById('chatPhotoPreviewRow').style.display = 'flex';
+            closeCameraModal();
+        }
+
+        document.getElementById('chatSendForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!activeChatId && chatThreads.length) {
+                activeChatId = chatThreads[0].id;
+            }
+            const thread = chatThreads.find(c => c.id === activeChatId);
+            if (!thread) return;
+
+            const text = document.getElementById('chatMessageInput').value.trim();
+            if (!text && !draftChatPhotoDataUrl) return;
+
+            thread.messages.push({
+                id: 'msg-' + Date.now(),
+                sender: currentUser ? `${currentUser.name} (${currentUser.username})` : 'User',
+                time: new Date().toLocaleTimeString(),
+                text,
+                photoDataUrl: draftChatPhotoDataUrl || '',
+                viewOnlyPhoto: Boolean(draftChatPhotoDataUrl)
+            });
+            thread.updatedAt = new Date().toLocaleTimeString();
+
+            document.getElementById('chatMessageInput').value = '';
+            clearDraftChatPhoto();
+            persistAll();
+            renderChatSection();
+        });
+
+        function renderChatSection() {
+            const listEl = document.getElementById('recentChatsList');
+            if (!listEl) return;
+
+            if (!chatThreads.length) {
+                listEl.innerHTML = `<p style="font-size:12.5px; color:var(--text-muted);">No recent chats.</p>`;
+            } else {
+                listEl.innerHTML = chatThreads.map(c => {
+                    const lastMsg = c.messages[c.messages.length - 1];
+                    const preview = lastMsg
+                        ? (lastMsg.text || (lastMsg.photoDataUrl ? '📷 Shared photo (view only)' : ''))
+                        : 'No messages yet';
+                    return `
+                        <div class="recent-chat-item ${c.id === activeChatId ? 'active' : ''}" onclick="selectChatThread('${c.id}')">
+                            <div style="font-weight:700; font-size:13.5px;">${c.title}</div>
+                            <div style="font-size:12px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${preview}</div>
+                            <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${c.updatedAt || ''}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const thread = chatThreads.find(c => c.id === activeChatId) || chatThreads[0] || null;
+            const titleEl = document.getElementById('activeChatTitle');
+            const msgBox = document.getElementById('chatMessagesBox');
+
+            if (!thread) {
+                titleEl.textContent = 'Select or start a chat';
+                msgBox.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">No chat selected yet.</div>`;
+                return;
+            }
+
+            activeChatId = thread.id;
+            titleEl.textContent = thread.title;
+
+            if (!thread.messages.length) {
+                msgBox.innerHTML = `<div style="color:var(--text-muted); font-size:13px;">No messages in this chat yet.</div>`;
+            } else {
+                msgBox.innerHTML = thread.messages.map(m => `
+                    <div class="chat-msg-card">
+                        <div class="chat-msg-meta"><strong>${m.sender}</strong> • ${m.time}</div>
+                        ${m.text ? `<div style="font-size:13.5px;">${m.text}</div>` : ''}
+                        ${m.photoDataUrl ? `
+                            <div class="view-only-photo-wrap" oncontextmenu="return false;" ondragstart="return false;">
+                                <img src="${m.photoDataUrl}" class="view-only-photo-img" draggable="false" alt="Shared photo">
+                                <span class="view-only-badge">View Only</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+                msgBox.scrollTop = msgBox.scrollHeight;
+            }
+        }
+
+        // ================= CUSTOM REPORT =================
+        function initCustomReportDates() {
+            const fromEl = document.getElementById('customReportFrom');
+            const toEl = document.getElementById('customReportTo');
+            if (fromEl && !fromEl.value) {
+                const d = new Date();
+                d.setDate(d.getDate() - 30);
+                fromEl.value = d.toISOString().slice(0, 10);
+            }
+            if (toEl && !toEl.value) {
+                toEl.value = todayKey();
+            }
+        }
+
+        function generateCustomReport() {
+            if (!isAdmin()) return;
+            const type = document.getElementById('customReportType').value;
+            const fromDate = document.getElementById('customReportFrom').value;
+            const toDate = document.getElementById('customReportTo').value;
+
+            const inRange = (dk) => {
+                if (!dk) return true;
+                if (fromDate && dk < fromDate) return false;
+                if (toDate && dk > toDate) return false;
+                return true;
+            };
+
+            const filteredSales = (type === 'sales' || type === 'both')
+                ? salesRecords.filter(s => inRange(s.dayKey))
+                : [];
+            const filteredExpenses = (type === 'expenses' || type === 'both')
+                ? expenseRecords.filter(e => inRange(e.dayKey))
+                : [];
+
+            const salesSum = filteredSales.reduce((a, b) => a + Number(b.total || 0), 0);
+            const expSum = filteredExpenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+
+            lastCustomReportRows = [];
+            filteredSales.forEach(s => {
+                lastCustomReportRows.push({
+                    Type: 'Sale',
+                    Date: s.dayKey || s.dateLabel,
+                    Reference: s.receiptNo,
+                    Description: `${s.itemName} (x${s.qty})`,
+                    MethodOrCategory: s.method,
+                    AmountKsh: Number(s.total || 0)
+                });
+            });
+            filteredExpenses.forEach(ex => {
+                lastCustomReportRows.push({
+                    Type: 'Expense',
+                    Date: ex.dayKey || ex.dateLabel,
+                    Reference: 'EXP',
+                    Description: ex.desc,
+                    MethodOrCategory: ex.category,
+                    AmountKsh: -Math.abs(Number(ex.amount || 0))
+                });
+            });
+
+            let summaryHtml = `<div class="payment-subcard" style="margin-bottom:12px;"><div><strong>Period: ${fromDate || 'Beginning'} to ${toDate || 'Today'}</strong><span>Type: ${type.toUpperCase()}</span></div><div>`;
+            if (type === 'sales' || type === 'both') summaryHtml += `<span class="pay-amt-green" style="margin-right:12px;">Sales: ${formatKsh(salesSum)}</span>`;
+            if (type === 'expenses' || type === 'both') summaryHtml += `<span style="font-weight:700; color:#dc2626; margin-right:12px;">Expenses: ${formatKsh(expSum)}</span>`;
+            if (type === 'both') summaryHtml += `<span style="font-weight:700; color:#0f172a;">Net: ${formatKsh(salesSum - expSum)}</span>`;
+            summaryHtml += `</div></div>`;
+
+            let rowsHtml = '';
+            if (!lastCustomReportRows.length) {
+                rowsHtml = `<p style="font-size:13.5px; color:var(--text-muted);">No records found for the selected custom period.</p>`;
+            } else {
+                rowsHtml = `<table class="stock-table">
+                    <thead>
+                        <tr>
+                            <th>TYPE</th>
+                            <th>DATE</th>
+                            <th>REF</th>
+                            <th>DETAILS</th>
+                            <th>METHOD / CATEGORY</th>
+                            <th>AMOUNT (KSH)</th>
+                        </tr>
+                    </thead>
+                    <tbody>${lastCustomReportRows.map(r => `
+                        <tr>
+                            <td>${r.Type}</td>
+                            <td>${r.Date}</td>
+                            <td>${r.Reference}</td>
+                            <td>${r.Description}</td>
+                            <td>${r.MethodOrCategory}</td>
+                            <td><strong>${formatKsh(r.AmountKsh)}</strong></td>
+                        </tr>
+                    `).join('')}</tbody>
+                </table>`;
+            }
+
+            document.getElementById('customReportOutput').innerHTML = summaryHtml + rowsHtml;
+        }
+
+        function exportCustomReportExcel() {
+            if (!lastCustomReportRows.length) {
+                generateCustomReport();
+            }
+            const ws = XLSX.utils.json_to_sheet(lastCustomReportRows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'CustomReport');
+            XLSX.writeFile(wb, 'BookShop_Pro_Custom_Report.xlsx');
+        }
 
         // ================= TEMPLATE DOWNLOAD & UPLOAD =================
         function downloadStockTemplate() {
@@ -1903,6 +2619,17 @@
             }
         }
 
+        function resetStaffPasswordToDefault(username) {
+            const u = usersList.find(x => x.username === username);
+            if (!u) return;
+            const defaultPwd = u.role === 'Admin' ? 'admin123' : 'staff123';
+            if (!confirm(`Reset password for "${username}" to default "${defaultPwd}"?`)) return;
+            u.password = defaultPwd;
+            persistAll();
+            renderUsersTable();
+            alert(`Password for "${username}" reset to default (${defaultPwd}).`);
+        }
+
         function deleteUserAccount(username) {
             if (username === 'admin') return alert('Cannot delete primary admin.');
             if (!confirm(`Delete user "${username}"?`)) return;
@@ -1913,7 +2640,7 @@
 
         function downloadJsonBackup() {
             const blob = new Blob([JSON.stringify({
-                shopConfig, usersList, stockItems, salesRecords, expenseRecords
+                shopConfig, usersList, stockItems, salesRecords, expenseRecords, chatThreads
             }, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1935,6 +2662,7 @@
                     if (parsed.expenseRecords) expenseRecords = parsed.expenseRecords;
                     if (parsed.usersList) usersList = parsed.usersList;
                     if (parsed.shopConfig) shopConfig = parsed.shopConfig;
+                    if (parsed.chatThreads) chatThreads = parsed.chatThreads;
                     persistAll();
                     syncSettingsInputs();
                     renderAll();
@@ -1990,6 +2718,7 @@
                         <td><span class="${badgeClass}">${it.inStock}</span></td>
                         <td>${formatKsh(it.price)}</td>
                         <td><button class="link-teal" onclick="openMapModal('${it.id}')">${mapBtnText}</button></td>
+                        <td><button class="btn-restock-pill" onclick="openRestockModal('${it.id}')">RESTOCK</button></td>
                         <td>
                             <div class="action-links">
                                 <button class="link-edit" onclick='openStockModal(${JSON.stringify(it)})'>Edit</button>
@@ -2002,25 +2731,30 @@
         }
 
         function renderUsersTable() {
-            document.getElementById('usersTableBody').innerHTML = usersList.map(u => `
-                <tr>
-                    <td>${u.name}</td>
-                    <td>${u.username}</td>
-                    <td>${u.role.toLowerCase()}</td>
-                    <td>
-                        <div class="action-links">
-                            <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="editUserName('${u.username}')">Edit</button>
-                            <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="setNewUserPassword('${u.username}')">New password</button>
-                            ${u.username !== 'admin' ? `<button class="btn-danger-sm" onclick="deleteUserAccount('${u.username}')">Delete</button>` : ''}
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
+            document.getElementById('usersTableBody').innerHTML = usersList.map(u => {
+                const defaultPwd = u.role === 'Admin' ? 'admin123' : 'staff123';
+                return `
+                    <tr>
+                        <td>${u.name}</td>
+                        <td>${u.username}</td>
+                        <td>${u.role.toLowerCase()}</td>
+                        <td>
+                            <div class="action-links">
+                                <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="editUserName('${u.username}')">Edit</button>
+                                <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="setNewUserPassword('${u.username}')">New password</button>
+                                <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="resetStaffPasswordToDefault('${u.username}')" title="Reset to ${defaultPwd}">Reset default</button>
+                                ${u.username !== 'admin' ? `<button class="btn-danger-sm" onclick="deleteUserAccount('${u.username}')">Delete</button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function renderAll() {
             renderStockTable();
             renderUsersTable();
+            renderChatSection();
 
             const tKey = todayKey();
             const todaySales = salesRecords.filter(s => s.dayKey === tKey);
@@ -2119,6 +2853,7 @@
             if (Array.isArray(snap.salesRecords)) salesRecords = snap.salesRecords;
             if (Array.isArray(snap.expenseRecords)) expenseRecords = snap.expenseRecords;
             if (Array.isArray(snap.usersList) && snap.usersList.length) usersList = snap.usersList;
+            if (Array.isArray(snap.chatThreads) && snap.chatThreads.length) chatThreads = snap.chatThreads;
             if (snap.shopConfig) {
                 shopConfig = { ...DEFAULT_SHOP, ...snap.shopConfig };
                 document.getElementById('navShopName').textContent = shopConfig.shopName || 'BookShop Pro';
