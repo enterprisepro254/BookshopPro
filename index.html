@@ -773,6 +773,20 @@
         .modal-card h3 { margin-bottom: 14px; font-size: 18px; }
         .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
+        #shelfModal .modal-card { width: 1100px; max-width: 95%; }
+        .shelf-dir-layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; min-height: 380px; }
+        .shelf-dir-left { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; border-right: 1px solid var(--border); padding-right: 12px; }
+        .shelf-dir-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .shelf-dir-btn:hover { background: #f1f5f9; }
+        .shelf-dir-btn.active { background: #0d9488; border-color: #0d9488; color: #fff; }
+        .shelf-dir-count { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #e2e8f0; color: #334155; }
+        .shelf-dir-btn.active .shelf-dir-count { background: rgba(255,255,255,0.25); color: #fff; }
+        .shelf-dir-right { min-width: 0; max-height: 60vh; overflow: auto; }
+        @media (max-width: 760px) {
+            .shelf-dir-layout { grid-template-columns: 1fr; }
+            .shelf-dir-left { border-right: 0; padding-right: 0; max-height: 180px; }
+        }
+
         @media (max-width: 1024px) {
             .settings-top-grid { grid-template-columns: 1fr; }
             .settings-mid-grid { grid-template-columns: 1fr; }
@@ -967,9 +981,10 @@
 
                 <div class="card-box">
                     <div class="stock-toolbar">
-                        <input type="text" id="stockSearchInput" class="stock-search-input" placeholder="Search stock..." oninput="renderStockTable()">
+                        <input type="text" id="stockSearchInput" class="stock-search-input" placeholder="Search stock..." list="stockNameSuggestions" autocomplete="off" oninput="renderStockTable()">
                         <button class="btn-outline" onclick="openShelfDirectoryModal()">📚 Shelf Directory</button>
-                        <button class="btn-outline" onclick="downloadStockTemplate()">Template (.xlsx)</button>
+                        <button class="btn-outline" onclick="downloadStockTemplate('xlsx')">Template (.xlsx)</button>
+                        <button class="btn-outline" onclick="downloadStockTemplate('xls')">Template (.xls)</button>
                         <button class="btn-outline" onclick="document.getElementById('stockTabUploadInput').click()">Upload Stock</button>
                         <input type="file" id="stockTabUploadInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleStockFileUpload(event)">
                         <button class="btn-teal" onclick="openStockModal()">+ Add New</button>
@@ -1080,6 +1095,20 @@
 
                 <div class="card-box">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+                        <div>
+                            <div class="box-title" style="margin-bottom:2px;">Current Stock</div>
+                            <p class="box-subtitle" style="margin-bottom:0;">View the stock currently in hand and export it as a PDF.</p>
+                        </div>
+                        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                            <button type="button" class="btn-teal" onclick="showCurrentStockReport()">Current Stock</button>
+                            <button type="button" class="btn-outline" onclick="exportCurrentStockPDF()">Export Current Stock PDF</button>
+                        </div>
+                    </div>
+                    <div id="currentStockReportOutput"></div>
+                </div>
+
+                <div class="card-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                         <div class="box-title" style="margin-bottom:0;">Summary & Exports</div>
                         <div style="display:flex; gap:10px;">
                             <button class="btn-teal" onclick="exportSalesExcel()">Export Sales Excel</button>
@@ -1101,7 +1130,10 @@
             <!-- ==================== NOTIFICATIONS ==================== -->
             <section id="tabNotifications" class="section-panel">
                 <h1 class="page-heading">Notifications</h1>
-                <div class="card-box" id="notificationsBody"></div>
+                <div class="card-box">
+                    <div class="box-title">Alerts</div>
+                    <div id="notificationsBody"></div>
+                </div>
 
                 <div class="chat-layout-grid">
                     <div class="card-box" style="margin-bottom:0;">
@@ -1291,25 +1323,29 @@
 
                 <div>
                     <label class="s-label" style="margin-top:0;">Item Name</label>
-                    <input type="text" id="mStockName" class="s-input" placeholder="e.g. Elimu attendance register" required>
+                    <input type="text" id="mStockName" class="s-input" placeholder="e.g. Elimu attendance register" list="stockNameSuggestions" autocomplete="off" required>
+                    <datalist id="stockNameSuggestions"></datalist>
+                </div>
+
+                <div>
+                    <label class="s-label" style="margin-top:0;">Publisher / Manufacturer</label>
+                    <input type="text" id="mStockPublisher" class="s-input" placeholder="e.g. Longhorn Publishers" list="stockPublisherSuggestions" autocomplete="off">
+                    <datalist id="stockPublisherSuggestions"></datalist>
                 </div>
 
                 <div class="form-grid-2">
                     <div>
                         <label class="s-label" style="margin-top:0;">Category</label>
                         <select id="mStockCat" class="s-input" required>
-                            <option value="Stationery">Stationery</option>
-                            <option value="Story books">Story books</option>
-                            <option value="Exercise book">Exercise book</option>
-                            <option value="text book">text book</option>
-                            <option value="Textbooks">Textbooks</option>
-                            <option value="Pre-Primary Books">Pre-Primary Books</option>
-                            <option value="Lower Primary Books">Lower Primary Books</option>
-                            <option value="Upper Primary Books">Upper Primary Books</option>
-                            <option value="Junior Secondary Books">Junior Secondary Books</option>
-                            <option value="Senior Secondary Books">Senior Secondary Books</option>
-                            <option value="Revision Guides">Revision Guides</option>
-                            <option value="Art & Craft">Art & Craft</option>
+                            <option value="STATIONERY">STATIONERY</option>
+                            <option value="STORY BOOKS">STORY BOOKS</option>
+                            <option value="EXERCISE BOOK">EXERCISE BOOK</option>
+                            <option value="TEXT BOOK">TEXT BOOK</option>
+                            <option value="REVISION GUIDES">REVISION GUIDES</option>
+                            <option value="ENCYCLOPEDIA">ENCYCLOPEDIA</option>
+                            <option value="REVISION BOOK">REVISION BOOK</option>
+                            <option value="SET BOOK">SET BOOK</option>
+                            <option value="ART & CRAFT">ART & CRAFT</option>
                         </select>
                     </div>
 
@@ -1473,7 +1509,10 @@
     <div class="modal-backdrop" id="shelfModal">
         <div class="modal-card">
             <h3>Shelf Directory</h3>
-            <div id="shelfDirectoryList" style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto;"></div>
+            <div class="shelf-dir-layout">
+                <div id="shelfDirectoryList" class="shelf-dir-left"></div>
+                <div id="shelfDirectoryProducts" class="shelf-dir-right"></div>
+            </div>
             <div class="modal-footer">
                 <button type="button" class="btn-teal" onclick="closeModal('shelfModal')">Close</button>
             </div>
@@ -1632,6 +1671,7 @@
 
         let usersList = JSON.parse(localStorage.getItem('bsp_users_v4')) || structuredClone(DEFAULT_USERS);
         let stockItems = JSON.parse(localStorage.getItem('bsp_stock_v4')) || structuredClone(DEFAULT_STOCK);
+        stockItems.forEach(it => { if (it.category) { it.category = String(it.category).trim().toUpperCase(); if (it.category === 'TEXTBOOKS') it.category = 'TEXT BOOK'; } });
         let salesRecords = JSON.parse(localStorage.getItem('bsp_sales_v4')) || [];
         let expenseRecords = JSON.parse(localStorage.getItem('bsp_expenses_v4')) || [];
         let shopConfig = JSON.parse(localStorage.getItem('bsp_shop_v4')) || structuredClone(DEFAULT_SHOP);
@@ -1820,11 +1860,12 @@
                 ensureSelectOption(gradeSel, item.grade);
                 ensureSelectOption(unitSel, item.unit);
 
-                catSel.value = item.category || 'Stationery';
+                catSel.value = item.category || 'STATIONERY';
                 shelfSel.value = item.shelf || 'Not assigned to a shelf';
                 gradeSel.value = item.grade || '';
                 unitSel.value = item.unit || 'Pc';
                 document.getElementById('mStockName').value = item.name || '';
+                document.getElementById('mStockPublisher').value = item.publisher || '';
                 document.getElementById('mStockPrice').value = item.price ?? 0;
                 document.getElementById('mStockPcsPerUnit').value = item.pcsPerUnit ?? 1;
                 document.getElementById('mStockPurchasedUnit').value = item.purchasedUnit ?? 0;
@@ -1836,7 +1877,9 @@
             } else {
                 document.getElementById('stockModalHeading').textContent = 'Add New Stock';
                 document.getElementById('editStockId').value = '';
-                catSel.value = 'Stationery';
+                document.getElementById('mStockName').value = '';
+                document.getElementById('mStockPublisher').value = '';
+                catSel.value = 'STATIONERY';
                 shelfSel.value = 'General Stationeries Shelf';
                 gradeSel.value = '';
                 unitSel.value = 'Pc';
@@ -1874,6 +1917,7 @@
                 shelf: document.getElementById('mStockShelf').value || 'Not assigned to a shelf',
                 grade: document.getElementById('mStockGrade').value,
                 name: document.getElementById('mStockName').value.trim(),
+                publisher: document.getElementById('mStockPublisher').value.trim(),
                 unit: document.getElementById('mStockUnit').value,
                 price: Math.max(0, Number(document.getElementById('mStockPrice').value)),
                 pcsPerUnit,
@@ -1959,6 +2003,8 @@
             item.totalBuyingPrice = (Number(item.totalBuyingPrice) || 0) + totalPaid;
             item.inStock = (Number(item.inStock) || 0) + addedTotalPcs;
             item.lastStockDate = todayKey();
+            item.lastRestockDate = todayKey();
+            item.lastRestockQty = addedTotalPcs;
 
             persistAll();
             closeModal('restockModal');
@@ -2006,23 +2052,61 @@
             renderAll();
         });
 
-        function openShelfDirectoryModal() {
+        let activeShelfName = null;
+
+        function getShelfDirectoryData() {
             const grouped = {};
+            Array.from(document.getElementById('mStockShelf').options).forEach(o => { grouped[o.value] = []; });
             stockItems.forEach(it => {
                 const sh = it.shelf && it.shelf !== '—' ? it.shelf : 'Not assigned to a shelf';
                 if (!grouped[sh]) grouped[sh] = [];
                 grouped[sh].push(it);
             });
+            return grouped;
+        }
 
-            document.getElementById('shelfDirectoryList').innerHTML = Object.entries(grouped).map(([sh, items]) => `
-                <div class="payment-subcard" style="margin-bottom:0; align-items:flex-start;">
-                    <div>
-                        <strong>${sh} (${items.length})</strong>
-                        <span>${items.map(x => `${x.name}${x.grade ? ` [${x.grade}]` : ''} (${x.inStock})`).join(', ')}</span>
-                    </div>
-                </div>
+        function renderShelfDirectory() {
+            const grouped = getShelfDirectoryData();
+            const names = Object.keys(grouped);
+            if (!activeShelfName || !grouped[activeShelfName]) activeShelfName = names[0] || null;
+
+            document.getElementById('shelfDirectoryList').innerHTML = names.map(sh => `
+                <button type="button" class="shelf-dir-btn ${sh === activeShelfName ? 'active' : ''}" data-shelf="${csEsc(sh)}">
+                    <span>${csEsc(sh)}</span>
+                    <span class="shelf-dir-count">${grouped[sh].length}</span>
+                </button>
             `).join('');
 
+            document.querySelectorAll('#shelfDirectoryList .shelf-dir-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeShelfName = btn.dataset.shelf;
+                    renderShelfDirectory();
+                });
+            });
+
+            const items = (grouped[activeShelfName] || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            document.getElementById('shelfDirectoryProducts').innerHTML = `
+                <div class="box-title" style="margin-bottom:10px;">${csEsc(activeShelfName || '')} (${items.length} items)</div>
+                <table class="stock-table">
+                    <thead><tr>
+                        <th>#</th><th>ITEM NAME</th><th>CATEGORY</th>
+                        <th style="text-align:right;">IN STOCK</th>
+                        <th style="text-align:right;">PRICE (KSH)</th>
+                    </tr></thead>
+                    <tbody>${items.length ? items.map((it, i) => `
+                        <tr>
+                            <td>${i + 1}</td>
+                            <td>${csEsc(it.name)}${it.grade ? ` <span class="grade-tag">${csEsc(it.grade)}</span>` : ''}</td>
+                            <td>${csEsc(it.category)}</td>
+                            <td style="text-align:right;">${Number(it.inStock) || 0}</td>
+                            <td style="text-align:right;">${(Number(it.price) || 0).toLocaleString()}</td>
+                        </tr>`).join('') : '<tr><td colspan="5" style="text-align:center; color:#64748b;">No products on this shelf.</td></tr>'}
+                    </tbody>
+                </table>`;
+        }
+
+        function openShelfDirectoryModal() {
+            renderShelfDirectory();
             openModal('shelfModal');
         }
 
@@ -2408,10 +2492,11 @@
         }
 
         // ================= TEMPLATE DOWNLOAD & UPLOAD =================
-        function downloadStockTemplate() {
+        function downloadStockTemplate(format = 'xlsx') {
+            const today = todayKey();
             const rows = [
                 {
-                    Category: 'Stationery',
+                    Category: 'STATIONERY',
                     Shelf: 'General Stationeries Shelf',
                     Grade: '',
                     ItemName: 'Elimu attendance register',
@@ -2423,13 +2508,61 @@
                     MappedItemName: 'Elimu attendance register',
                     MappedNote: 1,
                     Price: 250,
-                    'last stock date': todayKey()
+                    'last stock date': today,
+                    'UNIT COST': 20000,
+                    'TOTAL BUYING PRICE': 60000,
+                    'PUBLISHER / MANUFACTURER': 'Sample Manufacturer'
+                },
+                {
+                    Category: 'TEXT BOOK',
+                    Shelf: 'Upper Primary School Shelf',
+                    Grade: 'Grade 5',
+                    ItemName: 'Sample Mathematics Grade 5',
+                    Unit: 'Copy',
+                    ' PCS PER UNIT': 1,
+                    'PURSHASED UNIT': 20,
+                    'SOLD PC': 5,
+                    InStock: 15,
+                    MappedItemName: '',
+                    MappedNote: '',
+                    Price: 450,
+                    'last stock date': today,
+                    'UNIT COST': 350,
+                    'TOTAL BUYING PRICE': 7000,
+                    'PUBLISHER / MANUFACTURER': 'Sample Publisher'
                 }
             ];
+
             const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [18, 28, 12, 34, 10, 14, 16, 10, 10, 30, 12, 10, 16, 12, 20, 28].map(w => ({ wch: w }));
+
+            // Reference sheet listing the accepted values
+            const catOpts = Array.from(document.getElementById('mStockCat').options).map(o => o.value);
+            const shelfOpts = Array.from(document.getElementById('mStockShelf').options).map(o => o.value);
+            const gradeOpts = Array.from(document.getElementById('mStockGrade').options).map(o => o.value).filter(Boolean);
+            const unitOpts = Array.from(document.getElementById('mStockUnit').options).map(o => o.value);
+            const maxLen = Math.max(catOpts.length, shelfOpts.length, gradeOpts.length, unitOpts.length);
+            const lists = [];
+            for (let i = 0; i < maxLen; i++) {
+                lists.push({
+                    CATEGORY: catOpts[i] || '',
+                    SHELF: shelfOpts[i] || '',
+                    GRADE: gradeOpts[i] || '',
+                    UNIT: unitOpts[i] || ''
+                });
+            }
+            const wsLists = XLSX.utils.json_to_sheet(lists);
+            wsLists['!cols'] = [22, 32, 12, 10].map(w => ({ wch: w }));
+
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'StockTemplate');
-            XLSX.writeFile(wb, 'BookShop_Pro_Stock_Template.xlsx');
+            XLSX.utils.book_append_sheet(wb, wsLists, 'Valid Values');
+
+            if (format === 'xls') {
+                XLSX.writeFile(wb, 'BookShop_Pro_Stock_Template.xls', { bookType: 'biff8' });
+            } else {
+                XLSX.writeFile(wb, 'BookShop_Pro_Stock_Template.xlsx');
+            }
         }
 
         function normalizeDateVal(val) {
@@ -2487,7 +2620,7 @@
                         const name = String(r.ItemName || r.itemName || r.Name || r.Title || '').trim();
                         if (!name) return;
 
-                        const category = String(r.Category || r.category || 'Stationery').trim();
+                        const category = String(r.Category || r.category || 'STATIONERY').trim().toUpperCase().replace(/^TEXTBOOKS$/, 'TEXT BOOK');
                         const shelfRaw = String(r.Shelf || r.shelf || '').trim();
                         const shelf = shelfRaw || 'Not assigned to a shelf';
                         const grade = String(r.Grade || r.grade || '').trim();
@@ -2512,6 +2645,9 @@
                         const mappedNote = String(r.MappedNote ?? r.mappedNote ?? '').trim();
                         const price = Math.max(0, Number(String(r.Price ?? r.price ?? 0).replace(/[^0-9.-]/g, '')) || 0);
                         const lastStockDate = normalizeDateVal(r['last stock date'] ?? r.lastStockDate);
+                        const publisher = String(r['PUBLISHER / MANUFACTURER'] ?? r.Publisher ?? r.publisher ?? r.Manufacturer ?? '').trim();
+                        const unitCost = Math.max(0, Number(String(r['UNIT COST'] ?? r.unitCost ?? 0).replace(/[^0-9.-]/g, '')) || 0);
+                        const totalBuyingPrice = Math.max(0, Number(String(r['TOTAL BUYING PRICE'] ?? r.totalBuyingPrice ?? 0).replace(/[^0-9.-]/g, '')) || 0);
 
                         stockItems.push({
                             id: String(Date.now() + idx + Math.floor(Math.random() * 1000)),
@@ -2528,7 +2664,10 @@
                             mappedNote,
                             price,
                             reorderAt: 3,
-                            lastStockDate
+                            lastStockDate,
+                            unitCost,
+                            totalBuyingPrice,
+                            publisher
                         });
                         addedCount++;
                     });
@@ -2674,6 +2813,94 @@
             reader.readAsText(file);
         }
 
+        // ================= CURRENT STOCK REPORT =================
+        function csEsc(v) {
+            return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function buildCurrentStockTableHTML() {
+            const rows = [...stockItems].sort((a, b) =>
+                (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || '')
+            );
+            let totalPcs = 0, totalValue = 0;
+            const body = rows.map((it, i) => {
+                const qty = Number(it.inStock) || 0;
+                const price = Number(it.price) || 0;
+                const value = qty * price;
+                totalPcs += qty;
+                totalValue += value;
+                return `<tr>
+                    <td>${i + 1}</td>
+                    <td>${csEsc(it.category)}</td>
+                    <td>${csEsc(it.name)}${it.grade ? ' (' + csEsc(it.grade) + ')' : ''}</td>
+                    <td>${it.publisher ? csEsc(it.publisher) : '—'}</td>
+                    <td style="text-align:right;">${qty}</td>
+                    <td>${it.lastRestockDate ? csEsc(it.lastRestockDate) : '—'}</td>
+                    <td style="text-align:right;">${it.lastRestockQty ? Number(it.lastRestockQty) + ' pcs' : '—'}</td>
+                    <td style="text-align:right;">${price.toLocaleString()}</td>
+                    <td style="text-align:right;">${value.toLocaleString()}</td>
+                </tr>`;
+            }).join('');
+
+            return `<table class="stock-table">
+                <thead><tr>
+                    <th>#</th><th>CATEGORY</th><th>ITEM NAME</th><th>PUBLISHER / MANUFACTURER</th>
+                    <th style="text-align:right;">IN STOCK (PCS)</th>
+                    <th>LAST RESTOCK DATE</th>
+                    <th style="text-align:right;">LAST RESTOCK QTY</th>
+                    <th style="text-align:right;">PRICE (KSH)</th>
+                    <th style="text-align:right;">VALUE (KSH)</th>
+                </tr></thead>
+                <tbody>${body || '<tr><td colspan="9" style="text-align:center;">No stock items found.</td></tr>'}</tbody>
+                <tfoot><tr style="font-weight:700;">
+                    <td colspan="4">TOTAL (${rows.length} items)</td>
+                    <td style="text-align:right;">${totalPcs.toLocaleString()}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td style="text-align:right;">${totalValue.toLocaleString()}</td>
+                </tr></tfoot>
+            </table>`;
+        }
+
+        function showCurrentStockReport() {
+            document.getElementById('currentStockReportOutput').innerHTML =
+                `<div style="overflow-x:auto;">${buildCurrentStockTableHTML()}</div>`;
+        }
+
+        function exportCurrentStockPDF() {
+            showCurrentStockReport();
+            const dateStr = new Date().toLocaleString();
+            const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Current Stock Report</title>
+                <style>
+                    body { font-family: Arial, sans-serif; color:#0f172a; padding:20px; }
+                    h1 { font-size:20px; margin:0 0 4px; }
+                    p { font-size:12px; color:#475569; margin:0 0 14px; }
+                    table { width:100%; border-collapse:collapse; font-size:12px; }
+                    th, td { border:1px solid #cbd5e1; padding:6px 8px; text-align:left; }
+                    th { background:#f1f5f9; }
+                    tfoot td { background:#f8fafc; }
+                    thead { display:table-header-group; }
+                    tr { page-break-inside:avoid; }
+                </style></head><body>
+                <h1>Current Stock Report</h1>
+                <p>Generated: ${csEsc(dateStr)}</p>
+                ${buildCurrentStockTableHTML()}
+                </body></html>`;
+
+            const frame = document.createElement('iframe');
+            frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+            document.body.appendChild(frame);
+            frame.contentDocument.open();
+            frame.contentDocument.write(html);
+            frame.contentDocument.close();
+            setTimeout(() => {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                setTimeout(() => frame.remove(), 1500);
+            }, 300);
+        }
+
         function exportSalesExcel() {
             const ws = XLSX.utils.json_to_sheet(salesRecords);
             const wb = XLSX.utils.book_new();
@@ -2682,10 +2909,26 @@
         }
 
         // ================= RENDERING =================
+        function refreshStockNameSuggestions() {
+            const dl = document.getElementById('stockNameSuggestions');
+            if (!dl) return;
+            const names = [...new Set(stockItems.map(it => (it.name || '').trim()).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b));
+            dl.innerHTML = names.map(n => `<option value="${csEsc(n)}"></option>`).join('');
+            const pl = document.getElementById('stockPublisherSuggestions');
+            if (pl) {
+                const pubs = [...new Set(stockItems.map(it => (it.publisher || '').trim()).filter(Boolean))]
+                    .sort((a, b) => a.localeCompare(b));
+                pl.innerHTML = pubs.map(n => `<option value="${csEsc(n)}"></option>`).join('');
+            }
+        }
+
         function renderStockTable() {
+            refreshStockNameSuggestions();
             const q = (document.getElementById('stockSearchInput')?.value || '').toLowerCase();
             const filtered = stockItems.filter(it =>
                 it.name.toLowerCase().includes(q) ||
+                (it.publisher || '').toLowerCase().includes(q) ||
                 (it.category || '').toLowerCase().includes(q) ||
                 (it.shelf || '').toLowerCase().includes(q) ||
                 (it.grade || '').toLowerCase().includes(q)
@@ -2712,6 +2955,7 @@
                         <td>
                             <span class="item-title-main">${it.name}</span>
                             ${it.grade ? `<span class="grade-tag">${it.grade}</span>` : ''}
+                            ${it.publisher ? `<span class="item-unit-sub">${csEsc(it.publisher)}</span>` : ''}
                             ${unitMeta ? `<span class="item-unit-sub">${unitMeta}</span>` : ''}
                         </td>
                         <td style="color:#475569;">${mappedLabel}</td>
