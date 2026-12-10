@@ -808,19 +808,19 @@
                         BookShop Pro
                     </div>
                     <h1>Sign in to BookShop Pro</h1>
-                    <p class="login-sub">Enter your administrator or staff credentials.</p>
+                    <p class="login-sub"></p>
 
                     <div id="loginError" class="login-error"></div>
 
                     <form id="loginForm">
                         <div class="field-group">
                             <label for="loginUser">Username</label>
-                            <input type="text" id="loginUser" placeholder="admin or staff" required>
+                            <input type="text" id="loginUser" placeholder="" autocomplete="off" required>
                         </div>
 
                         <div class="field-group">
                             <label for="loginPass">Password</label>
-                            <input type="password" id="loginPass" placeholder="Enter password" required>
+                            <input type="password" id="loginPass" placeholder="" autocomplete="off" required>
                             <button type="button" class="toggle-pw-btn" id="togglePwBtn">Show</button>
                         </div>
 
@@ -1097,11 +1097,11 @@
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
                         <div>
                             <div class="box-title" style="margin-bottom:2px;">Current Stock</div>
-                            <p class="box-subtitle" style="margin-bottom:0;">View the stock currently in hand and export it as a PDF.</p>
+                            <p class="box-subtitle" style="margin-bottom:0;">View the stock currently in hand and export it as an Excel (.xls) file.</p>
                         </div>
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
                             <button type="button" class="btn-teal" onclick="showCurrentStockReport()">Current Stock</button>
-                            <button type="button" class="btn-outline" onclick="exportCurrentStockPDF()">Export Current Stock PDF</button>
+                            <button type="button" class="btn-outline" onclick="exportCurrentStockXLS()">Export Current Stock XLS</button>
                         </div>
                     </div>
                     <div id="currentStockReportOutput"></div>
@@ -1640,9 +1640,53 @@
     </div>
 
     <script>
+        // ---- password hashing (SHA-256): no plaintext passwords in code or storage ----
+        function sha256Hex(str) {
+            const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+            const bytes = Array.from(new TextEncoder().encode(str));
+            const bitLen = bytes.length * 8;
+            bytes.push(0x80);
+            while (bytes.length % 64 !== 56) bytes.push(0);
+            for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bitLen >>> (i * 8)) & 255);
+            let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+            for (let o = 0; o < bytes.length; o += 64) {
+                const w = new Array(64);
+                for (let i = 0; i < 16; i++) w[i] = (bytes[o+i*4]<<24)|(bytes[o+i*4+1]<<16)|(bytes[o+i*4+2]<<8)|bytes[o+i*4+3];
+                for (let i = 16; i < 64; i++) {
+                    const s0 = rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3);
+                    const s1 = rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10);
+                    w[i] = (w[i-16]+s0+w[i-7]+s1)|0;
+                }
+                let [a,b,c,d,e,f,g,hh] = H;
+                for (let i = 0; i < 64; i++) {
+                    const S1 = rotr(e,6)^rotr(e,11)^rotr(e,25);
+                    const ch = (e&f)^(~e&g);
+                    const t1 = (hh+S1+ch+K[i]+w[i])|0;
+                    const S0 = rotr(a,2)^rotr(a,13)^rotr(a,22);
+                    const maj = (a&b)^(a&c)^(b&c);
+                    const t2 = (S0+maj)|0;
+                    hh=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+                }
+                H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+hh)|0];
+            }
+            return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+        }
+        function hashPw(pw) { return sha256Hex('bsp$v4$' + pw); }
+        const DEFAULT_PASS_HASH = { Admin: 'b32ac2d1198b9377af02aba1e06de8686ab0f2dda8b2289239c192fa8929b129', Staff: 'ab939a5cabcc8438be06276534313c93c0eb634d1fe5aa8e869979e5c6d05c57' };
+        function migrateUsers(list) {
+            (list || []).forEach(u => {
+                if (u.password !== undefined) {
+                    if (!u.passHash) u.passHash = hashPw(u.password);
+                    delete u.password;
+                }
+            });
+            return list;
+        }
+
         const DEFAULT_USERS = [
-            { name: 'Administrator', username: 'admin', password: 'admin123', role: 'Admin' },
-            { name: 'Shop Staff', username: 'staff', password: 'staff123', role: 'Staff' }
+            { name: 'Administrator', username: 'admin', passHash: 'b32ac2d1198b9377af02aba1e06de8686ab0f2dda8b2289239c192fa8929b129', role: 'Admin' },
+            { name: 'Shop Staff', username: 'staff', passHash: 'ab939a5cabcc8438be06276534313c93c0eb634d1fe5aa8e869979e5c6d05c57', role: 'Staff' }
         ];
 
         const DEFAULT_STOCK = [
@@ -1669,7 +1713,8 @@
             }
         ];
 
-        let usersList = JSON.parse(localStorage.getItem('bsp_users_v4')) || structuredClone(DEFAULT_USERS);
+        let usersList = migrateUsers(JSON.parse(localStorage.getItem('bsp_users_v4')) || structuredClone(DEFAULT_USERS));
+        localStorage.setItem('bsp_users_v4', JSON.stringify(usersList));
         let stockItems = JSON.parse(localStorage.getItem('bsp_stock_v4')) || structuredClone(DEFAULT_STOCK);
         stockItems.forEach(it => { if (it.category) { it.category = String(it.category).trim().toUpperCase(); if (it.category === 'TEXTBOOKS') it.category = 'TEXT BOOK'; } });
         let salesRecords = JSON.parse(localStorage.getItem('bsp_sales_v4')) || [];
@@ -1742,13 +1787,13 @@
             const p = document.getElementById('loginPass').value;
             const err = document.getElementById('loginError');
 
-            const found = usersList.find(x => x.username.toLowerCase() === u && x.password === p);
+            const found = usersList.find(x => x.username.toLowerCase() === u && x.passHash === hashPw(p));
             if (found) {
                 err.style.display = 'none';
                 sessionStorage.setItem('bsp_session_v4', found.username);
                 enterApp(found);
             } else {
-                err.textContent = 'Invalid username or password. Default admin is admin / admin123.';
+                err.textContent = 'Invalid username or password.';
                 err.style.display = 'block';
             }
         });
@@ -2727,9 +2772,9 @@
 
             const existingIdx = usersList.findIndex(u => u.username.toLowerCase() === username);
             if (existingIdx >= 0) {
-                usersList[existingIdx] = { name, username, password, role };
+                usersList[existingIdx] = { name, username, passHash: hashPw(password), role };
             } else {
-                usersList.push({ name, username, password, role });
+                usersList.push({ name, username, passHash: hashPw(password), role });
             }
             persistAll();
             e.target.reset();
@@ -2750,9 +2795,9 @@
         function setNewUserPassword(username) {
             const u = usersList.find(x => x.username === username);
             if (!u) return;
-            const nextPwd = prompt(`Enter new password for ${username}:`, u.password);
+            const nextPwd = prompt(`Enter new password for ${username}:`, '');
             if (nextPwd && nextPwd.trim()) {
-                u.password = nextPwd.trim();
+                u.passHash = hashPw(nextPwd.trim());
                 persistAll();
                 alert('Password updated.');
             }
@@ -2761,12 +2806,11 @@
         function resetStaffPasswordToDefault(username) {
             const u = usersList.find(x => x.username === username);
             if (!u) return;
-            const defaultPwd = u.role === 'Admin' ? 'admin123' : 'staff123';
-            if (!confirm(`Reset password for "${username}" to default "${defaultPwd}"?`)) return;
-            u.password = defaultPwd;
+            if (!confirm(`Reset password for "${username}" to the default password?`)) return;
+            u.passHash = u.role === 'Admin' ? DEFAULT_PASS_HASH.Admin : DEFAULT_PASS_HASH.Staff;
             persistAll();
             renderUsersTable();
-            alert(`Password for "${username}" reset to default (${defaultPwd}).`);
+            alert(`Password for "${username}" has been reset to the default.`);
         }
 
         function deleteUserAccount(username) {
@@ -2799,7 +2843,7 @@
                     if (parsed.stockItems) stockItems = parsed.stockItems;
                     if (parsed.salesRecords) salesRecords = parsed.salesRecords;
                     if (parsed.expenseRecords) expenseRecords = parsed.expenseRecords;
-                    if (parsed.usersList) usersList = parsed.usersList;
+                    if (parsed.usersList) usersList = migrateUsers(parsed.usersList);
                     if (parsed.shopConfig) shopConfig = parsed.shopConfig;
                     if (parsed.chatThreads) chatThreads = parsed.chatThreads;
                     persistAll();
@@ -2866,6 +2910,27 @@
         function showCurrentStockReport() {
             document.getElementById('currentStockReportOutput').innerHTML =
                 `<div style="overflow-x:auto;">${buildCurrentStockTableHTML()}</div>`;
+        }
+
+        function exportCurrentStockXLS() {
+            showCurrentStockReport();
+            const headers = ['CATEGORY', 'ITEM NAME', 'SHELF', 'GRADE', 'PCS PER UNIT', 'SELLING PRICE PER PC', 'CURRENT STOCK BALANCE'];
+            const rows = [...stockItems].sort((a, b) =>
+                (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || '')
+            ).map(it => ({
+                'CATEGORY': it.category || '',
+                'ITEM NAME': it.name || '',
+                'SHELF': it.shelf || '',
+                'GRADE': it.grade || '',
+                'PCS PER UNIT': Number(it.pcsPerUnit) || 1,
+                'SELLING PRICE PER PC': Number(it.price) || 0,
+                'CURRENT STOCK BALANCE': Number(it.inStock) || 0
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+            ws['!cols'] = [{ wch: 18 }, { wch: 36 }, { wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 24 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'CurrentStock');
+            XLSX.writeFile(wb, 'BookShop_Pro_Current_Stock.xls', { bookType: 'biff8' });
         }
 
         function exportCurrentStockPDF() {
@@ -2976,7 +3041,6 @@
 
         function renderUsersTable() {
             document.getElementById('usersTableBody').innerHTML = usersList.map(u => {
-                const defaultPwd = u.role === 'Admin' ? 'admin123' : 'staff123';
                 return `
                     <tr>
                         <td>${u.name}</td>
@@ -2986,7 +3050,7 @@
                             <div class="action-links">
                                 <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="editUserName('${u.username}')">Edit</button>
                                 <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="setNewUserPassword('${u.username}')">New password</button>
-                                <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="resetStaffPasswordToDefault('${u.username}')" title="Reset to ${defaultPwd}">Reset default</button>
+                                <button class="btn-light" style="padding:5px 10px; font-size:12px;" onclick="resetStaffPasswordToDefault('${u.username}')">Reset default</button>
                                 ${u.username !== 'admin' ? `<button class="btn-danger-sm" onclick="deleteUserAccount('${u.username}')">Delete</button>` : ''}
                             </div>
                         </td>
@@ -3096,7 +3160,7 @@
             if (Array.isArray(snap.stockItems) && snap.stockItems.length) stockItems = snap.stockItems;
             if (Array.isArray(snap.salesRecords)) salesRecords = snap.salesRecords;
             if (Array.isArray(snap.expenseRecords)) expenseRecords = snap.expenseRecords;
-            if (Array.isArray(snap.usersList) && snap.usersList.length) usersList = snap.usersList;
+            if (Array.isArray(snap.usersList) && snap.usersList.length) usersList = migrateUsers(snap.usersList);
             if (Array.isArray(snap.chatThreads) && snap.chatThreads.length) chatThreads = snap.chatThreads;
             if (snap.shopConfig) {
                 shopConfig = { ...DEFAULT_SHOP, ...snap.shopConfig };
