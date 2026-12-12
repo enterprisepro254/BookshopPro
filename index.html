@@ -1102,6 +1102,8 @@
                         <div style="display:flex; gap:10px; flex-wrap:wrap;">
                             <button type="button" class="btn-teal" onclick="showCurrentStockReport()">Current Stock</button>
                             <button type="button" class="btn-outline" onclick="exportCurrentStockXLS()">Export Current Stock XLS</button>
+                            <button type="button" class="btn-outline" onclick="document.getElementById('currentStockReuploadInput').click()">Reupload Current Stock</button>
+                            <input type="file" id="currentStockReuploadInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleCurrentStockReupload(event)">
                         </div>
                     </div>
                     <div id="currentStockReportOutput"></div>
@@ -1426,10 +1428,7 @@
                         <label class="s-label" style="margin-top:0;">Selling Price per pc</label>
                         <input type="number" id="mStockPrice" class="s-input" min="0" value="0" required>
                     </div>
-                    <div>
-                        <label class="s-label" style="margin-top:0;">Opening / Direct Stock (PCS)</label>
-                        <input type="number" id="mStockQty" class="s-input" min="0" value="0" oninput="updateCurrentStockBalancePreview()">
-                    </div>
+                    <input type="hidden" id="mStockQty" value="0">
                 </div>
 
                 <div class="balance-preview-box">
@@ -2864,45 +2863,39 @@
 
         function buildCurrentStockTableHTML() {
             const rows = [...stockItems].sort((a, b) =>
-                (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || '')
+                (a.shelf || '').localeCompare(b.shelf || '') ||
+                (a.category || '').localeCompare(b.category || '') ||
+                (a.name || '').localeCompare(b.name || '')
             );
-            let totalPcs = 0, totalValue = 0;
-            const body = rows.map((it, i) => {
+            let totalPcs = 0;
+            const body = rows.map(it => {
                 const qty = Number(it.inStock) || 0;
                 const price = Number(it.price) || 0;
-                const value = qty * price;
                 totalPcs += qty;
-                totalValue += value;
                 return `<tr>
-                    <td>${i + 1}</td>
+                    <td>${csEsc((it.shelf && it.shelf !== '—') ? it.shelf : 'Not assigned to a shelf')}</td>
                     <td>${csEsc(it.category)}</td>
-                    <td>${csEsc(it.name)}${it.grade ? ' (' + csEsc(it.grade) + ')' : ''}</td>
-                    <td>${it.publisher ? csEsc(it.publisher) : '—'}</td>
-                    <td style="text-align:right;">${qty}</td>
-                    <td>${it.lastRestockDate ? csEsc(it.lastRestockDate) : '—'}</td>
-                    <td style="text-align:right;">${it.lastRestockQty ? Number(it.lastRestockQty) + ' pcs' : '—'}</td>
+                    <td>${it.publisher ? csEsc(it.publisher) : ''}</td>
+                    <td>${csEsc(it.name)}</td>
+                    <td>${it.grade ? csEsc(it.grade) : ''}</td>
+                    <td>${it.unit ? csEsc(it.unit) : ''}</td>
+                    <td style="text-align:right;">${Number(it.pcsPerUnit) || 1}</td>
                     <td style="text-align:right;">${price.toLocaleString()}</td>
-                    <td style="text-align:right;">${value.toLocaleString()}</td>
+                    <td style="text-align:right;">${qty.toLocaleString()}</td>
                 </tr>`;
             }).join('');
 
             return `<table class="stock-table">
                 <thead><tr>
-                    <th>#</th><th>CATEGORY</th><th>ITEM NAME</th><th>PUBLISHER / MANUFACTURER</th>
-                    <th style="text-align:right;">IN STOCK (PCS)</th>
-                    <th>LAST RESTOCK DATE</th>
-                    <th style="text-align:right;">LAST RESTOCK QTY</th>
-                    <th style="text-align:right;">PRICE (KSH)</th>
-                    <th style="text-align:right;">VALUE (KSH)</th>
+                    <th>SHELF</th><th>CATEGORY</th><th>publisher/manufacturer</th><th>ITEM NAME</th><th>GRADE</th><th>UNIT</th>
+                    <th style="text-align:right;">PCS PER UNIT</th>
+                    <th style="text-align:right;">SELLING PRICE PER PC</th>
+                    <th style="text-align:right;">CURRENT STOCK BALANCE</th>
                 </tr></thead>
                 <tbody>${body || '<tr><td colspan="9" style="text-align:center;">No stock items found.</td></tr>'}</tbody>
                 <tfoot><tr style="font-weight:700;">
-                    <td colspan="4">TOTAL (${rows.length} items)</td>
+                    <td colspan="8">TOTAL (${rows.length} items)</td>
                     <td style="text-align:right;">${totalPcs.toLocaleString()}</td>
-                    <td></td>
-                    <td></td>
-                    <td></td>
-                    <td style="text-align:right;">${totalValue.toLocaleString()}</td>
                 </tr></tfoot>
             </table>`;
         }
@@ -2914,23 +2907,147 @@
 
         function exportCurrentStockXLS() {
             showCurrentStockReport();
-            const headers = ['CATEGORY', 'ITEM NAME', 'SHELF', 'GRADE', 'PCS PER UNIT', 'SELLING PRICE PER PC', 'CURRENT STOCK BALANCE'];
-            const rows = [...stockItems].sort((a, b) =>
+            const headers = ['SHELF', 'CATEGORY', 'publisher/manufacturer', 'ITEM NAME', 'GRADE', 'UNIT', 'PCS PER UNIT', 'SELLING PRICE PER PC', 'CURRENT STOCK BALANCE'];
+            const sorted = [...stockItems].sort((a, b) =>
                 (a.category || '').localeCompare(b.category || '') || (a.name || '').localeCompare(b.name || '')
-            ).map(it => ({
-                'CATEGORY': it.category || '',
-                'ITEM NAME': it.name || '',
-                'SHELF': it.shelf || '',
-                'GRADE': it.grade || '',
-                'PCS PER UNIT': Number(it.pcsPerUnit) || 1,
-                'SELLING PRICE PER PC': Number(it.price) || 0,
-                'CURRENT STOCK BALANCE': Number(it.inStock) || 0
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
-            ws['!cols'] = [{ wch: 18 }, { wch: 36 }, { wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 24 }];
+            );
+
+            // Group items by shelf (every shelf in the shelf list gets its own sheet)
+            const grouped = {};
+            Array.from(document.getElementById('mStockShelf').options).forEach(o => { grouped[o.value] = []; });
+            sorted.forEach(it => {
+                const sh = (it.shelf && it.shelf !== '—') ? it.shelf : 'Not assigned to a shelf';
+                if (!grouped[sh]) grouped[sh] = [];
+                grouped[sh].push(it);
+            });
+
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'CurrentStock');
+            const usedNames = new Set();
+            Object.keys(grouped).forEach(shelfName => {
+                const aoa = [headers].concat(grouped[shelfName].map(it => [
+                    shelfName,
+                    it.category || '',
+                    it.publisher || '',
+                    it.name || '',
+                    it.grade || '',
+                    it.unit || '',
+                    Number(it.pcsPerUnit) || 1,
+                    Number(it.price) || 0,
+                    Number(it.inStock) || 0
+                ]));
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                ws['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 24 }, { wch: 36 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 22 }, { wch: 24 }];
+
+                // Excel sheet names: max 31 chars, no : \ / ? * [ ], must be unique
+                let base = shelfName.replace(/[:\\\/?*\[\]]/g, ' ').trim().slice(0, 31) || 'Shelf';
+                let sheetName = base, n = 2;
+                while (usedNames.has(sheetName.toLowerCase())) {
+                    const suffix = ` (${n++})`;
+                    sheetName = base.slice(0, 31 - suffix.length) + suffix;
+                }
+                usedNames.add(sheetName.toLowerCase());
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
             XLSX.writeFile(wb, 'BookShop_Pro_Current_Stock.xls', { bookType: 'biff8' });
+        }
+
+        // Reupload a Current Stock export (all shelf sheets) to update the current stock
+        function handleCurrentStockReupload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const norm = v => String(v || '').trim().toLowerCase();
+                    const getVal = (r, keys) => {
+                        for (const k of keys) {
+                            if (r[k] !== undefined && r[k] !== '') return r[k];
+                        }
+                        return '';
+                    };
+
+                    let updatedCount = 0, addedCount = 0, skippedCount = 0;
+
+                    wb.SheetNames.forEach(sheetName => {
+                        const ws = wb.Sheets[sheetName];
+                        const rows = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true });
+                        rows.forEach((r, idx) => {
+                            const name = String(getVal(r, ['ITEM NAME', 'Item Name', 'ItemName', 'name'])).trim();
+                            if (!name) return;
+
+                            const balanceRaw = getVal(r, ['CURRENT STOCK BALANCE', 'Current Stock Balance', 'InStock', 'inStock']);
+                            if (balanceRaw === '') { skippedCount++; return; }
+                            const balance = Number(String(balanceRaw).replace(/[^0-9.-]/g, ''));
+                            if (Number.isNaN(balance)) { skippedCount++; return; }
+
+                            const category = String(getVal(r, ['CATEGORY', 'Category'])).trim().toUpperCase().replace(/^TEXTBOOKS$/, 'TEXT BOOK');
+                            const shelfRaw = String(getVal(r, ['SHELF', 'Shelf'])).trim();
+                            const shelf = shelfRaw || 'Not assigned to a shelf';
+                            const grade = String(getVal(r, ['GRADE', 'Grade'])).trim();
+                            const unit = String(getVal(r, ['UNIT', 'Unit'])).trim();
+                            const publisher = String(getVal(r, ['publisher/manufacturer', 'PUBLISHER / MANUFACTURER', 'Publisher'])).trim();
+                            const pcsRaw = getVal(r, ['PCS PER UNIT', 'Pcs Per Unit']);
+                            const priceRaw = getVal(r, ['SELLING PRICE PER PC', 'Selling Price Per Pc', 'Price']);
+                            const pcsPerUnit = pcsRaw !== '' ? Math.max(1, Number(String(pcsRaw).replace(/[^0-9.-]/g, '')) || 1) : null;
+                            const price = priceRaw !== '' ? Math.max(0, Number(String(priceRaw).replace(/[^0-9.-]/g, '')) || 0) : null;
+
+                            // Match an existing item: name + shelf first, then name + grade, then name alone
+                            let match = stockItems.find(it => norm(it.name) === norm(name) && norm(it.shelf) === norm(shelf));
+                            if (!match) match = stockItems.find(it => norm(it.name) === norm(name) && norm(it.grade) === norm(grade));
+                            if (!match) match = stockItems.find(it => norm(it.name) === norm(name));
+
+                            if (match) {
+                                match.inStock = Math.max(0, balance);
+                                match.shelf = shelf;
+                                if (category) match.category = category;
+                                if (grade || match.grade) match.grade = grade;
+                                if (unit) match.unit = unit;
+                                if (publisher) match.publisher = publisher;
+                                if (pcsPerUnit !== null) match.pcsPerUnit = pcsPerUnit;
+                                if (price !== null) match.price = price;
+                                match.lastStockDate = todayKey();
+                                updatedCount++;
+                            } else {
+                                stockItems.push({
+                                    id: String(Date.now() + idx + Math.floor(Math.random() * 100000)),
+                                    category: category || 'STATIONERY',
+                                    shelf,
+                                    grade,
+                                    name,
+                                    unit: unit || 'Pc',
+                                    pcsPerUnit: pcsPerUnit ?? 1,
+                                    purchasedUnit: 0,
+                                    soldPc: 0,
+                                    inStock: Math.max(0, balance),
+                                    mappedName: name,
+                                    mappedNote: '',
+                                    price: price ?? 0,
+                                    reorderAt: 3,
+                                    lastStockDate: todayKey(),
+                                    unitCost: 0,
+                                    totalBuyingPrice: 0,
+                                    publisher
+                                });
+                                addedCount++;
+                            }
+                        });
+                    });
+
+                    persistAll();
+                    renderAll();
+                    showCurrentStockReport();
+                    alert(`Current stock uploaded.\n${updatedCount} item(s) updated, ${addedCount} new item(s) added` +
+                        (skippedCount ? `, ${skippedCount} row(s) skipped (no stock balance).` : '.'));
+                } catch (_) {
+                    alert('Could not read the uploaded current stock file. Please upload the file exported from "Export Current Stock XLS".');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
         }
 
         function exportCurrentStockPDF() {
