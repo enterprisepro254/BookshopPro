@@ -197,6 +197,7 @@
         .nav-pill:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
         .nav-pill.active { background: var(--amber-active); color: #111827; font-weight: 600; }
         .nav-pill.admin-only.hidden-role { display: none; }
+        #tabStock .admin-only.hidden-role { display: none !important; }
 
         .top-nav-right {
             display: flex;
@@ -207,7 +208,22 @@
             flex-wrap: wrap;
         }
 
-        .bell-indicator { cursor: pointer; font-size: 15px; color: #f59e0b; }
+        .bell-indicator { cursor: pointer; font-size: 15px; color: #f59e0b; position: relative; display: inline-block; user-select: none; }
+        .bell-badge { position: absolute; top: -8px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 17px; text-align: center; border: 1.5px solid #0f172a; }
+        .bell-indicator.ringing { animation: bellRing 1.6s ease-in-out infinite; transform-origin: 50% 20%; }
+        @keyframes bellRing { 0%,60%,100% { transform: rotate(0); } 10% { transform: rotate(14deg); } 20% { transform: rotate(-12deg); } 30% { transform: rotate(9deg); } 40% { transform: rotate(-6deg); } 50% { transform: rotate(3deg); } }
+        .pill-count { display: none; margin-left: 6px; min-width: 18px; padding: 1px 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; }
+        .bell-panel { display: none; position: fixed; z-index: 500; width: 370px; max-width: 94vw; max-height: 72vh; overflow-y: auto; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,0.28); }
+        .bell-panel-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #e2e8f0; font-size: 14px; font-weight: 800; position: sticky; top: 0; background: #fff; }
+        .bell-panel-foot { padding: 10px 14px; border-top: 1px solid #e2e8f0; text-align: center; }
+        .bell-empty { padding: 18px 14px; font-size: 13px; color: #64748b; text-align: center; }
+        .req-card { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; flex-direction: column; gap: 5px; }
+        .req-card:last-child { border-bottom: 0; }
+        .req-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+        .req-meta { font-size: 12px; color: #475569; }
+        .req-actions { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
+        .req-actions .btn-teal, .req-actions .btn-danger-sm, .req-actions .btn-light { padding: 6px 12px; font-size: 12px; }
+        .notif-req-card { border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; margin-bottom: 10px; }
         .cloud-status { color: #cbd5e1; font-size: 12.5px; }
         .session-user-label { color: #e2e8f0; font-size: 13px; font-weight: 500; }
 
@@ -773,6 +789,22 @@
         .modal-card h3 { margin-bottom: 14px; font-size: 18px; }
         .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
+        .rt-badge { display:inline-block; font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:999px; }
+        .rt-badge.pending { background:#fef3c7; color:#92400e; }
+        .rt-badge.approved { background:#dcfce7; color:#15803d; }
+        .rt-badge.void { background:#fee2e2; color:#b91c1c; }
+        .rt-badge.none { color:#64748b; padding:0; font-weight:600; }
+        .sale-detail-grid { display:grid; grid-template-columns: 150px 1fr; gap:8px 12px; font-size:13.5px; margin-bottom:6px; }
+        .sale-detail-grid .k { color:#64748b; font-weight:600; }
+        .sale-detail-grid .v { color:#0f172a; font-weight:600; word-break:break-word; }
+        .rt-tab { flex:1; padding:9px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; font-size:13.5px; font-weight:700; cursor:pointer; }
+        .rt-tab:hover { background:#f1f5f9; }
+        .rt-tab.active { background:#0d9488; border-color:#0d9488; color:#fff; }
+        .retake-info-box { margin-top:12px; padding:10px 12px; border:1px solid #fde68a; background:#fffbeb; border-radius:8px; font-size:13px; color:#78350f; }
+        .retake-sum-box { padding:10px 12px; border:1px solid var(--border); background:#f8fafc; border-radius:8px; font-size:13.5px; display:grid; grid-template-columns:130px 1fr; gap:6px 10px; }
+        .retake-sum-box .k { color:#64748b; font-weight:600; }
+        .retake-sum-box .v { color:#0f172a; font-weight:700; }
+
         #shelfModal .modal-card { width: 1100px; max-width: 95%; }
         .shelf-dir-layout { display: grid; grid-template-columns: 260px 1fr; gap: 16px; min-height: 380px; }
         .shelf-dir-left { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; border-right: 1px solid var(--border); padding-right: 12px; }
@@ -852,12 +884,12 @@
                 <button class="nav-pill" data-tab="tabSalesLedger">Sales Ledger</button>
                 <button class="nav-pill" data-tab="tabExpenses">Expenses</button>
                 <button class="nav-pill admin-only" data-tab="tabReports">Reports</button>
-                <button class="nav-pill" data-tab="tabNotifications">Notifications</button>
+                <button class="nav-pill" data-tab="tabNotifications">Notifications<span class="pill-count" id="navNotifCount">0</span></button>
                 <button class="nav-pill admin-only" data-tab="tabSettings">Settings</button>
             </div>
 
             <div class="top-nav-right">
-                <span class="bell-indicator" onclick="switchNav('tabNotifications')">🔔</span>
+                <span class="bell-indicator" id="bellBtn" title="Notifications" onclick="toggleBellPanel(event)">🔔<span class="bell-badge" id="bellBadge" style="display:none;">0</span></span>
                 <span class="cloud-status" id="cloudStatusText">Cloud: connecting...</span>
                 <span class="session-user-label" id="topSessionUser">Administrator (admin)</span>
                 <button class="sign-out-btn" id="signOutBtn">Sign out</button>
@@ -983,11 +1015,11 @@
                     <div class="stock-toolbar">
                         <input type="text" id="stockSearchInput" class="stock-search-input" placeholder="Search stock..." list="stockNameSuggestions" autocomplete="off" oninput="renderStockTable()">
                         <button class="btn-outline" onclick="openShelfDirectoryModal()">📚 Shelf Directory</button>
-                        <button class="btn-outline" onclick="downloadStockTemplate('xlsx')">Template (.xlsx)</button>
-                        <button class="btn-outline" onclick="downloadStockTemplate('xls')">Template (.xls)</button>
-                        <button class="btn-outline" onclick="document.getElementById('stockTabUploadInput').click()">Upload Stock</button>
+                        <button class="btn-outline admin-only" onclick="downloadStockTemplate('xlsx')">Template (.xlsx)</button>
+                        <button class="btn-outline admin-only" onclick="downloadStockTemplate('xls')">Template (.xls)</button>
+                        <button class="btn-outline admin-only" onclick="document.getElementById('stockTabUploadInput').click()">Upload Stock</button>
                         <input type="file" id="stockTabUploadInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleStockFileUpload(event)">
-                        <button class="btn-teal" onclick="openStockModal()">+ Add New</button>
+                        <button class="btn-teal admin-only" onclick="openStockModal()">+ Add New</button>
                     </div>
 
                     <table class="stock-table">
@@ -999,9 +1031,9 @@
                                 <th>MAPPED INVENTORY ITEM</th>
                                 <th>IN STOCK</th>
                                 <th>PRICE (KSH)</th>
-                                <th></th>
-                                <th>RESTOCK</th>
-                                <th>ACTION</th>
+                                <th class="admin-only"></th>
+                                <th class="admin-only">RESTOCK</th>
+                                <th class="admin-only">ACTION</th>
                             </tr>
                         </thead>
                         <tbody id="stockTableBody"></tbody>
@@ -1028,6 +1060,8 @@
                                 <th>QTY</th>
                                 <th>METHOD</th>
                                 <th>TOTAL (KSH)</th>
+                                <th>RETAKE</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody id="salesLedgerBody"></tbody>
@@ -1578,6 +1612,85 @@
                 <div class="modal-footer">
                     <button type="button" class="btn-outline" onclick="closeModal('saleModal')">Cancel</button>
                     <button type="submit" class="btn-teal">Save Sale</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bell dropdown (pending retake / replace requests) -->
+    <div class="bell-panel" id="bellPanel"></div>
+
+    <!-- Sale Details Modal -->
+    <div class="modal-backdrop" id="saleDetailsModal">
+        <div class="modal-card">
+            <h3>Sale Details</h3>
+            <div id="saleDetailsBody"></div>
+            <div class="modal-footer" id="saleDetailsFooter"></div>
+        </div>
+    </div>
+
+    <!-- Retake / Replace Sale Request Modal -->
+    <div class="modal-backdrop" id="retakeModal">
+        <div class="modal-card" style="width:440px;">
+            <h3>Retake or Replace Sale</h3>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
+                <button type="button" class="rt-tab active" id="rtTabRetake" onclick="switchRetakeTab('retake')">Retake</button>
+                <button type="button" class="rt-tab" id="rtTabReplace" onclick="switchRetakeTab('replace')">Replace</button>
+            </div>
+
+            <form id="retakeForm" style="display:flex; flex-direction:column; gap:10px;">
+                <input type="hidden" id="retakeSaleKey">
+                <div class="retake-sum-box">
+                    <span class="k">Item sold</span><span class="v" id="retakeItemName">—</span>
+                    <span class="k">Quantity</span><span class="v" id="retakeQty">—</span>
+                    <span class="k">Amount paid</span><span class="v" id="retakePaid">—</span>
+                </div>
+                <div>
+                    <label class="s-label" style="margin-top:0;">Amount you return (KSh)</label>
+                    <input type="number" id="retakeReturnAmount" class="s-input" min="1" step="any" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" onclick="closeModal('retakeModal')">Cancel</button>
+                    <button type="submit" class="btn-teal">Submit Request</button>
+                </div>
+            </form>
+
+            <form id="replaceForm" style="display:none; flex-direction:column; gap:10px;">
+                <input type="hidden" id="replaceSaleKey">
+                <div class="retake-sum-box">
+                    <span class="k">Item sold</span><span class="v" id="replaceSoldName">—</span>
+                    <span class="k">Quantity</span><span class="v" id="replaceSoldQty">—</span>
+                    <span class="k">Sale value</span><span class="v" id="replaceOrigValue">—</span>
+                </div>
+                <div>
+                    <label class="s-label" style="margin-top:0;">Replace with (search or select)</label>
+                    <input type="text" id="replaceItemSearch" class="s-input" placeholder="Search item name..." oninput="filterReplaceDropdown()">
+                    <select id="replaceItemSelect" class="s-input" style="margin-top:6px;" onchange="recalcReplace()"></select>
+                </div>
+                <div>
+                    <label class="s-label" style="margin-top:0;">Replacement quantity</label>
+                    <input type="number" id="replaceQtyInput" class="s-input" min="1" value="1" oninput="recalcReplace()">
+                </div>
+                <div class="retake-sum-box">
+                    <span class="k">Replacement value</span><span class="v" id="replaceNewValue">—</span>
+                    <span class="k">Difference</span><span class="v" id="replaceDiffMsg">—</span>
+                </div>
+                <div id="replaceSettleBox" style="display:none; flex-direction:column; gap:8px;">
+                    <div>
+                        <label class="s-label" style="margin-top:0;" id="replaceMethodLabel">Payment method</label>
+                        <select id="replaceMethodSelect" class="s-input">
+                            <option value="Cash">Cash</option>
+                            <option value="M-Pesa">M-Pesa</option>
+                        </select>
+                    </div>
+                    <label style="display:flex; align-items:flex-start; gap:8px; font-size:13px; font-weight:600; color:#0f172a;">
+                        <input type="checkbox" id="replaceSettleConfirm" style="margin-top:3px;">
+                        <span id="replaceSettleLabel"></span>
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-outline" onclick="closeModal('retakeModal')">Cancel</button>
+                    <button type="submit" class="btn-teal">Submit Request</button>
                 </div>
             </form>
         </div>
@@ -2231,6 +2344,7 @@
                 receiptNo: 'RCP-' + Math.floor(1000 + Math.random() * 9000),
                 dayKey: todayKey(),
                 dateLabel: new Date().toLocaleString(),
+                itemId: item.id,
                 itemName: item.name,
                 mappedName: item.mappedName || '—',
                 shelf: item.shelf,
@@ -2249,6 +2363,369 @@
             e.target.reset();
             renderAll();
         });
+
+        // ================= RETAKE SALE (staff request -> admin decision) =================
+        function saleKey(s) { return `${s.receiptNo}|${s.dateLabel}`; }
+        function findSaleByKey(key) { return salesRecords.find(s => saleKey(s) === key); }
+        function netTotal(s) { return Math.max(0, Number(s.total || 0) - Number(s.refunded || 0) + Number(s.adjustment || 0)); }
+
+        // Amount of a sale (after any accepted retake/replace) that belongs to one payment method
+        function amtByMethod(s, method) {
+            const base = s.method === method ? (Number(s.total || 0) - Number(s.refunded || 0)) : 0;
+            const adj = s.adjustmentMethod === method ? Number(s.adjustment || 0) : 0;
+            return base + adj;
+        }
+
+        function retakeBadgeHtml(s) {
+            const isRep = s.retakeType === 'replace';
+            if (s.retakeStatus === 'pending') return `<span class="rt-badge pending">Pending: ${isRep ? 'Replace' : 'Retake'}</span>`;
+            if (s.retakeStatus === 'approved') return `<span class="rt-badge approved">${isRep ? 'Replaced' : 'Retaken'}</span>`;
+            if (s.retakeStatus === 'void') return `<span class="rt-badge void">Void</span>`;
+            return `<span class="rt-badge none">-</span>`;
+        }
+
+        function retakeInfoHtml(s) {
+            const isRep = s.retakeType === 'replace';
+            const lines = [];
+            if (isRep) {
+                const d = Number(s.replaceDiff || 0);
+                lines.push(`Request: <strong>Replace item</strong>`);
+                lines.push(`Replace with: <strong>${csEsc(s.replaceItemName || '—')}</strong> (x${s.replaceQty || 0} @ ${formatKsh(s.replaceUnitPrice || 0)}) = ${formatKsh(s.replaceValue || 0)}`);
+                lines.push(d === 0 ? 'Same price — no payment either way.'
+                    : d > 0 ? `Customer pays variance: <strong>${formatKsh(d)}</strong> (${csEsc(s.replaceMethod || '—')})`
+                            : `Balance paid back to customer: <strong>${formatKsh(Math.abs(d))}</strong> (${csEsc(s.replaceMethod || '—')})`);
+            } else {
+                lines.push(`Request: <strong>Retake</strong>`);
+                lines.push(`Return amount: <strong>${formatKsh(s.retakeReturnAmount || 0)}</strong>`);
+            }
+            lines.push(`Requested by ${csEsc(s.retakeRequestedBy || '—')} on ${csEsc(s.retakeRequestedAt || '—')}`);
+            if (s.retakeStatus === 'approved') {
+                lines.push(isRep
+                    ? `Accepted by ${csEsc(s.retakeDecidedBy || 'admin')} on ${csEsc(s.retakeDecidedAt || '—')} — original item returned to stock, replacement taken out of stock, sales adjusted.`
+                    : `Accepted by ${csEsc(s.retakeDecidedBy || 'admin')} on ${csEsc(s.retakeDecidedAt || '—')} — item returned to stock and ${formatKsh(s.refunded || 0)} deducted.`);
+            }
+            if (s.retakeStatus === 'void') lines.push(`Declined (void) by ${csEsc(s.retakeDecidedBy || 'admin')} on ${csEsc(s.retakeDecidedAt || '—')}.`);
+            return `<div class="retake-info-box">${lines.join('<br>')}</div>`;
+        }
+
+        function clearRetakeFields(s) {
+            ['retakeReturnAmount','replaceItemId','replaceItemName','replaceQty','replaceUnitPrice','replaceValue','replaceDiff','replaceMethod',
+             'retakeDecidedBy','retakeDecidedAt','refunded','adjustment','adjustmentMethod'].forEach(k => delete s[k]);
+        }
+
+        function openSaleDetails(key) {
+            const s = findSaleByKey(key);
+            if (!s) return;
+            const paid = (s.paidAmount !== undefined && s.paidAmount !== null) ? s.paidAmount : s.total;
+            const row = (k, v) => `<span class="k">${k}</span><span class="v">${v}</span>`;
+
+            let html = `<div class="sale-detail-grid">
+                ${row('Receipt #', csEsc(s.receiptNo))}
+                ${row('Date & time', csEsc(s.dateLabel))}
+                ${row('Stock item', csEsc(s.itemName))}
+                ${row('Mapped item', csEsc(s.mappedName || '—'))}
+                ${row('Shelf', csEsc(s.shelf || '—'))}
+                ${row('Quantity', s.qty)}
+                ${row('Unit price', formatKsh(s.unitPrice || 0))}
+                ${row('Discount', formatKsh(s.discount || 0))}
+                ${row('Total', formatKsh(s.total))}
+                ${row('Amount paid', formatKsh(paid))}
+                ${row('Credit', formatKsh(s.credit || 0))}
+                ${row('Credited to', csEsc(s.creditedTo || '—'))}
+                ${row('Method', csEsc(s.method))}
+                ${row('Retake status', retakeBadgeHtml(s))}
+            </div>`;
+
+            if (s.retakeStatus) html += retakeInfoHtml(s);
+            document.getElementById('saleDetailsBody').innerHTML = html;
+
+            const k = csEsc(key);
+            let footer = `<button type="button" class="btn-outline" onclick="closeModal('saleDetailsModal')">Close</button>`;
+            if (isAdmin()) {
+                if (s.retakeStatus === 'pending') {
+                    footer += `<button type="button" class="btn-danger-sm" data-key="${k}" onclick="decideRetake(this.dataset.key, 'void')">Void</button>
+                               <button type="button" class="btn-teal" data-key="${k}" onclick="decideRetake(this.dataset.key, 'approved')">${s.retakeType === 'replace' ? 'Accept Replace' : 'Accept Retake'}</button>`;
+                }
+            } else if (!s.retakeStatus || s.retakeStatus === 'void') {
+                footer += `<button type="button" class="btn-crimson" data-key="${k}" onclick="openRetakeModal(this.dataset.key, 'retake')">Retake Sale</button>
+                           <button type="button" class="btn-teal" data-key="${k}" onclick="openRetakeModal(this.dataset.key, 'replace')">Replace Item</button>`;
+            }
+            document.getElementById('saleDetailsFooter').innerHTML = footer;
+            openModal('saleDetailsModal');
+        }
+
+        function retakeRequestCardHtml(s, extraClass = '') {
+            const k = csEsc(saleKey(s));
+            const isRep = s.retakeType === 'replace';
+            let detail;
+            if (isRep) {
+                const d = Number(s.replaceDiff || 0);
+                detail = `Replace with <strong>${csEsc(s.replaceItemName || '—')}</strong> (x${s.replaceQty || 0}) · ` +
+                    (d === 0 ? 'same price' : d > 0 ? `customer paid ${formatKsh(d)} variance (${csEsc(s.replaceMethod || '')})` : `${formatKsh(Math.abs(d))} balance paid back (${csEsc(s.replaceMethod || '')})`);
+            } else {
+                detail = `Return <strong>${formatKsh(s.retakeReturnAmount || 0)}</strong> to customer`;
+            }
+            return `<div class="req-card ${extraClass}">
+                <div class="req-head"><span class="rt-badge pending">${isRep ? 'Replace' : 'Retake'}</span><strong>${csEsc(s.itemName)} (x${s.qty})</strong></div>
+                <div class="req-meta">${csEsc(s.receiptNo)} · by ${csEsc(s.retakeRequestedBy || 'staff')} · ${csEsc(s.retakeRequestedAt || '')}</div>
+                <div class="req-meta">${detail}</div>
+                <div class="req-actions">
+                    <button type="button" class="btn-teal" data-key="${k}" onclick="quickDecideRetake(this.dataset.key, 'approved')">Accept</button>
+                    <button type="button" class="btn-danger-sm" data-key="${k}" onclick="quickDecideRetake(this.dataset.key, 'void')">Void</button>
+                    <button type="button" class="btn-light" data-key="${k}" onclick="closeBellPanel(); openSaleDetails(this.dataset.key)">Details</button>
+                </div>
+            </div>`;
+        }
+
+        function quickDecideRetake(key, decision) {
+            if (!isAdmin()) return;
+            const s = findSaleByKey(key);
+            if (!s || s.retakeStatus !== 'pending') return;
+            const what = s.retakeType === 'replace' ? 'replacement' : 'retake';
+            const msg = decision === 'approved'
+                ? `Accept this ${what} for ${s.itemName} (x${s.qty})? Stock and sales will be updated.`
+                : `Void this ${what} request for ${s.itemName} (x${s.qty})?`;
+            if (!confirm(msg)) return;
+            decideRetake(key, decision);
+        }
+
+        function renderBell() {
+            const bell = document.getElementById('bellBtn');
+            const badge = document.getElementById('bellBadge');
+            const navCount = document.getElementById('navNotifCount');
+            const panel = document.getElementById('bellPanel');
+            if (!bell) return;
+            const pending = isAdmin() ? salesRecords.filter(s => s.retakeStatus === 'pending') : [];
+            const n = pending.length;
+            badge.textContent = n > 99 ? '99+' : String(n);
+            badge.style.display = n ? 'inline-block' : 'none';
+            bell.classList.toggle('ringing', n > 0);
+            navCount.textContent = String(n);
+            navCount.style.display = n ? 'inline-block' : 'none';
+            panel.innerHTML = `
+                <div class="bell-panel-head"><span>Pending requests (${n})</span><button type="button" class="btn-light" style="padding:3px 9px; font-size:12px;" onclick="closeBellPanel()">Close</button></div>
+                ${n ? pending.map(x => retakeRequestCardHtml(x)).join('') : '<div class="bell-empty">No pending retake or replace requests.</div>'}
+                <div class="bell-panel-foot"><button type="button" class="btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeBellPanel(); switchNav('tabNotifications')">Open all notifications</button></div>`;
+        }
+
+        function toggleBellPanel(ev) {
+            if (ev) ev.stopPropagation();
+            if (!isAdmin()) { switchNav('tabNotifications'); return; }
+            const panel = document.getElementById('bellPanel');
+            if (panel.style.display === 'block') { closeBellPanel(); return; }
+            renderBell();
+            const r = document.getElementById('bellBtn').getBoundingClientRect();
+            panel.style.display = 'block';
+            const w = panel.offsetWidth;
+            panel.style.top = (r.bottom + 10) + 'px';
+            panel.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+        }
+
+        function closeBellPanel() {
+            const panel = document.getElementById('bellPanel');
+            if (panel) panel.style.display = 'none';
+        }
+
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('bellPanel');
+            if (panel && panel.style.display === 'block' && e.target.isConnected && !panel.contains(e.target) && !e.target.closest('#bellBtn')) closeBellPanel();
+        });
+
+        function switchRetakeTab(tab) {
+            const isRep = tab === 'replace';
+            document.getElementById('rtTabRetake').classList.toggle('active', !isRep);
+            document.getElementById('rtTabReplace').classList.toggle('active', isRep);
+            document.getElementById('retakeForm').style.display = isRep ? 'none' : 'flex';
+            document.getElementById('replaceForm').style.display = isRep ? 'flex' : 'none';
+        }
+
+        function openRetakeModal(key, tab = 'retake') {
+            const s = findSaleByKey(key);
+            if (!s) return;
+            if (s.retakeStatus === 'pending' || s.retakeStatus === 'approved') return;
+            const paid = Number((s.paidAmount !== undefined && s.paidAmount !== null) ? s.paidAmount : s.total) || 0;
+
+            // Retake tab
+            document.getElementById('retakeSaleKey').value = key;
+            document.getElementById('retakeItemName').textContent = s.itemName;
+            document.getElementById('retakeQty').textContent = s.qty;
+            document.getElementById('retakePaid').textContent = formatKsh(paid);
+            const inp = document.getElementById('retakeReturnAmount');
+            inp.value = '';
+            inp.max = paid;
+
+            // Replace tab
+            document.getElementById('replaceSaleKey').value = key;
+            document.getElementById('replaceSoldName').textContent = s.itemName;
+            document.getElementById('replaceSoldQty').textContent = s.qty;
+            document.getElementById('replaceOrigValue').textContent = formatKsh(s.total);
+            document.getElementById('replaceItemSearch').value = '';
+            document.getElementById('replaceQtyInput').value = Number(s.qty) || 1;
+            document.getElementById('replaceSettleConfirm').checked = false;
+            document.getElementById('replaceMethodSelect').value = s.method === 'M-Pesa' ? 'M-Pesa' : 'Cash';
+            filterReplaceDropdown();
+
+            switchRetakeTab(tab);
+            closeModal('saleDetailsModal');
+            openModal('retakeModal');
+        }
+
+        function filterReplaceDropdown() {
+            const s = findSaleByKey(document.getElementById('replaceSaleKey').value);
+            const q = (document.getElementById('replaceItemSearch')?.value || '').toLowerCase();
+            const sel = document.getElementById('replaceItemSelect');
+            const matches = stockItems.filter(it =>
+                Number(it.inStock) > 0 &&
+                !(s && ((s.itemId && it.id === s.itemId) || (!s.itemId && it.name === s.itemName && it.shelf === s.shelf))) &&
+                (it.name.toLowerCase().includes(q) || (it.category || '').toLowerCase().includes(q) || (it.shelf || '').toLowerCase().includes(q))
+            );
+            sel.innerHTML = matches.length
+                ? matches.map(it => `<option value="${it.id}">${csEsc(it.name)}${it.grade ? ` (${csEsc(it.grade)})` : ''} — ${formatKsh(it.price)} (${it.inStock} left)</option>`).join('')
+                : `<option value="">No matching items in stock</option>`;
+            recalcReplace();
+        }
+
+        function currentReplaceCalc() {
+            const s = findSaleByKey(document.getElementById('replaceSaleKey').value);
+            const item = stockItems.find(it => it.id === document.getElementById('replaceItemSelect').value);
+            const qty = Math.max(1, Number(document.getElementById('replaceQtyInput').value) || 1);
+            if (!s || !item) return null;
+            const unitPrice = Number(item.price) || 0;
+            const newValue = unitPrice * qty;
+            const origValue = Number(s.total) || 0;
+            return { s, item, qty, unitPrice, newValue, origValue, diff: newValue - origValue };
+        }
+
+        function recalcReplace() {
+            const c = currentReplaceCalc();
+            const box = document.getElementById('replaceSettleBox');
+            const newEl = document.getElementById('replaceNewValue');
+            const msgEl = document.getElementById('replaceDiffMsg');
+            if (!c) {
+                newEl.textContent = '—';
+                msgEl.textContent = 'Select a replacement item';
+                msgEl.style.color = '#64748b';
+                box.style.display = 'none';
+                return;
+            }
+            newEl.textContent = `${formatKsh(c.newValue)} (${c.qty} × ${formatKsh(c.unitPrice)})`;
+            if (c.diff === 0) {
+                msgEl.textContent = 'Same price — OK to submit';
+                msgEl.style.color = '#15803d';
+                box.style.display = 'none';
+            } else if (c.diff > 0) {
+                msgEl.textContent = `Customer pays ${formatKsh(c.diff)} more`;
+                msgEl.style.color = '#b45309';
+                document.getElementById('replaceMethodLabel').textContent = 'Variance paid by (method)';
+                document.getElementById('replaceSettleLabel').textContent = `I have received the variance of ${formatKsh(c.diff)} from the customer`;
+                box.style.display = 'flex';
+            } else {
+                msgEl.textContent = `Pay customer balance ${formatKsh(Math.abs(c.diff))}`;
+                msgEl.style.color = '#b91c1c';
+                document.getElementById('replaceMethodLabel').textContent = 'Balance paid out by (method)';
+                document.getElementById('replaceSettleLabel').textContent = `I have paid the balance of ${formatKsh(Math.abs(c.diff))} to the customer`;
+                box.style.display = 'flex';
+            }
+        }
+
+        document.getElementById('retakeForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const s = findSaleByKey(document.getElementById('retakeSaleKey').value);
+            if (!s) return;
+            const paid = Number((s.paidAmount !== undefined && s.paidAmount !== null) ? s.paidAmount : s.total) || 0;
+            const amt = Number(document.getElementById('retakeReturnAmount').value);
+            if (!(amt > 0)) { alert('Enter the amount you are returning.'); return; }
+            if (amt > paid) { alert(`Return amount cannot be more than the amount paid (${formatKsh(paid)}).`); return; }
+
+            clearRetakeFields(s);
+            s.retakeType = 'retake';
+            s.retakeStatus = 'pending';
+            s.retakeReturnAmount = amt;
+            s.retakeRequestedBy = currentUser ? currentUser.name : 'Staff';
+            s.retakeRequestedAt = new Date().toLocaleString();
+
+            persistAll();
+            closeModal('retakeModal');
+            renderAll();
+            alert('Retake request submitted. It now waits for admin approval.');
+        });
+
+        document.getElementById('replaceForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const c = currentReplaceCalc();
+            if (!c) { alert('Select the item to replace with.'); return; }
+            if (Number(c.item.inStock) < c.qty) { alert(`Only ${c.item.inStock} left in stock for "${c.item.name}".`); return; }
+            if (c.diff !== 0 && !document.getElementById('replaceSettleConfirm').checked) {
+                alert(c.diff > 0 ? 'Confirm that the variance has been received from the customer.' : 'Confirm that the balance has been paid to the customer.');
+                return;
+            }
+            const s = c.s;
+            clearRetakeFields(s);
+            s.retakeType = 'replace';
+            s.retakeStatus = 'pending';
+            s.replaceItemId = c.item.id;
+            s.replaceItemName = c.item.name;
+            s.replaceQty = c.qty;
+            s.replaceUnitPrice = c.unitPrice;
+            s.replaceValue = c.newValue;
+            s.replaceDiff = c.diff;
+            s.replaceMethod = c.diff === 0 ? (s.method || 'Cash') : document.getElementById('replaceMethodSelect').value;
+            s.retakeRequestedBy = currentUser ? currentUser.name : 'Staff';
+            s.retakeRequestedAt = new Date().toLocaleString();
+
+            persistAll();
+            closeModal('retakeModal');
+            renderAll();
+            alert('Replace request submitted. It now waits for admin approval.');
+        });
+
+        function decideRetake(key, decision) {
+            if (!isAdmin()) return;
+            const s = findSaleByKey(key);
+            if (!s || s.retakeStatus !== 'pending') return;
+
+            if (decision === 'approved') {
+                const origItem = (s.itemId && stockItems.find(it => it.id === s.itemId))
+                    || stockItems.find(it => it.name === s.itemName && (!s.shelf || it.shelf === s.shelf))
+                    || stockItems.find(it => it.name === s.itemName);
+
+                if (s.retakeType === 'replace') {
+                    const newItem = stockItems.find(it => it.id === s.replaceItemId);
+                    const rq = Number(s.replaceQty || 0);
+                    if (!newItem) { alert('The replacement item no longer exists in stock, so this cannot be accepted.'); return; }
+                    if (Number(newItem.inStock) < rq) { alert(`Only ${newItem.inStock} left of "${newItem.name}", so this replacement cannot be accepted.`); return; }
+                    if (origItem) {
+                        origItem.inStock = (Number(origItem.inStock) || 0) + Number(s.qty || 0);
+                        origItem.soldPc = Math.max(0, (Number(origItem.soldPc) || 0) - Number(s.qty || 0));
+                        origItem.lastStockDate = todayKey();
+                    }
+                    newItem.inStock = (Number(newItem.inStock) || 0) - rq;
+                    newItem.soldPc = (Number(newItem.soldPc) || 0) + rq;
+                    newItem.lastStockDate = todayKey();
+                    s.adjustment = Number(s.replaceDiff || 0);
+                    s.adjustmentMethod = s.replaceMethod || s.method;
+                    s.retakeStatus = 'approved';
+                    if (!origItem) alert('Replace accepted, but the original item was not found, so it was not added back to stock.');
+                } else {
+                    if (origItem) {
+                        origItem.inStock = (Number(origItem.inStock) || 0) + Number(s.qty || 0);
+                        origItem.soldPc = Math.max(0, (Number(origItem.soldPc) || 0) - Number(s.qty || 0));
+                        origItem.lastStockDate = todayKey();
+                    }
+                    s.refunded = Number(s.retakeReturnAmount || 0);
+                    s.retakeStatus = 'approved';
+                    if (!origItem) alert('Retake accepted, but the stock item was not found, so no stock was added back.');
+                }
+            } else {
+                s.retakeStatus = 'void';
+            }
+            s.retakeDecidedBy = currentUser ? currentUser.name : 'Admin';
+            s.retakeDecidedAt = new Date().toLocaleString();
+
+            persistAll();
+            closeModal('saleDetailsModal');
+            renderAll();
+        }
 
         function openExpenseModal() {
             openModal('expenseModal');
@@ -2463,7 +2940,7 @@
                 ? expenseRecords.filter(e => inRange(e.dayKey))
                 : [];
 
-            const salesSum = filteredSales.reduce((a, b) => a + Number(b.total || 0), 0);
+            const salesSum = filteredSales.reduce((a, b) => a + netTotal(b), 0);
             const expSum = filteredExpenses.reduce((a, b) => a + Number(b.amount || 0), 0);
 
             lastCustomReportRows = [];
@@ -2474,7 +2951,7 @@
                     Reference: s.receiptNo,
                     Description: `${s.itemName} (x${s.qty})`,
                     MethodOrCategory: s.method,
-                    AmountKsh: Number(s.total || 0)
+                    AmountKsh: netTotal(s)
                 });
             });
             filteredExpenses.forEach(ex => {
@@ -3143,6 +3620,7 @@
                         <td style="color:#475569;">${mappedLabel}</td>
                         <td><span class="${badgeClass}">${it.inStock}</span></td>
                         <td>${formatKsh(it.price)}</td>
+                        ${isAdmin() ? `
                         <td><button class="link-teal" onclick="openMapModal('${it.id}')">${mapBtnText}</button></td>
                         <td><button class="btn-restock-pill" onclick="openRestockModal('${it.id}')">RESTOCK</button></td>
                         <td>
@@ -3150,7 +3628,7 @@
                                 <button class="link-edit" onclick='openStockModal(${JSON.stringify(it)})'>Edit</button>
                                 <button class="link-delete" onclick="deleteStockItem('${it.id}')">Delete</button>
                             </div>
-                        </td>
+                        </td>` : ''}
                     </tr>
                 `;
             }).join('');
@@ -3185,9 +3663,9 @@
             const todaySales = salesRecords.filter(s => s.dayKey === tKey);
             const todayExpenses = expenseRecords.filter(e => e.dayKey === tKey);
 
-            const totalSales = todaySales.reduce((a, b) => a + b.total, 0);
-            const cashSales = todaySales.filter(s => s.method === 'Cash').reduce((a, b) => a + b.total, 0);
-            const mpesaSales = todaySales.filter(s => s.method === 'M-Pesa').reduce((a, b) => a + b.total, 0);
+            const totalSales = todaySales.reduce((a, b) => a + netTotal(b), 0);
+            const cashSales = todaySales.reduce((a, b) => a + amtByMethod(b, 'Cash'), 0);
+            const mpesaSales = todaySales.reduce((a, b) => a + amtByMethod(b, 'M-Pesa'), 0);
             const expSum = todayExpenses.reduce((a, b) => a + b.amount, 0);
 
             document.getElementById('kpiTodaySales').textContent = formatKsh(totalSales);
@@ -3210,10 +3688,10 @@
                     <thead><tr><th>ITEM</th><th>MAPPED</th><th>QTY</th><th>AMOUNT</th></tr></thead>
                     <tbody>${todaySales.map(s => `
                         <tr>
-                            <td>${s.itemName}</td>
+                            <td>${s.itemName}${(s.retakeStatus === 'approved' && s.retakeType === 'replace') ? `<span class="item-unit-sub" style="color:#0d9488;">→ replaced with ${csEsc(s.replaceItemName)} (x${s.replaceQty})</span>` : ''}</td>
                             <td>${s.mappedName || '—'}</td>
                             <td>${s.qty}</td>
-                            <td><strong>${formatKsh(s.total)}</strong></td>
+                            <td><strong>${formatKsh(netTotal(s))}</strong></td>
                         </tr>
                     `).join('')}</tbody>
                 </table>`;
@@ -3236,15 +3714,17 @@
                     <tr>
                         <td>${s.receiptNo}</td>
                         <td>${s.dateLabel}</td>
-                        <td>${s.itemName}</td>
+                        <td>${s.itemName}${(s.retakeStatus === 'approved' && s.retakeType === 'replace') ? `<span class="item-unit-sub" style="color:#0d9488;">→ replaced with ${csEsc(s.replaceItemName)} (x${s.replaceQty})</span>` : ''}</td>
                         <td>${s.mappedName}</td>
                         <td>${s.shelf}</td>
                         <td>${s.qty}</td>
                         <td>${s.method}</td>
-                        <td><strong>${formatKsh(s.total)}</strong></td>
+                        <td><strong>${formatKsh(s.total)}</strong>${Number(s.refunded) > 0 ? `<span class="item-unit-sub" style="color:#b91c1c;">− ${formatKsh(s.refunded)} returned</span>` : ''}${Number(s.adjustment) > 0 ? `<span class="item-unit-sub" style="color:#b45309;">+ ${formatKsh(s.adjustment)} variance paid</span>` : ''}${Number(s.adjustment) < 0 ? `<span class="item-unit-sub" style="color:#b91c1c;">− ${formatKsh(Math.abs(s.adjustment))} balance paid back</span>` : ''}</td>
+                        <td>${retakeBadgeHtml(s)}</td>
+                        <td><button class="btn-light" style="padding:5px 10px; font-size:12px; white-space:nowrap;" data-key="${csEsc(saleKey(s))}" onclick="openSaleDetails(this.dataset.key)">Sale details</button></td>
                     </tr>
                 `).join('')
-                : `<tr><td colspan="8" style="color:var(--text-muted);">No sales recorded yet.</td></tr>`;
+                : `<tr><td colspan="10" style="color:var(--text-muted);">No sales recorded yet.</td></tr>`;
 
             document.getElementById('expensesTableBody').innerHTML = expenseRecords.length
                 ? expenseRecords.map(ex => `
@@ -3264,9 +3744,14 @@
                 <tr><td>Expenses Today</td><td>${formatKsh(expSum)}</td></tr>
             `;
 
-            document.getElementById('notificationsBody').innerHTML = lowItems.length
+            const pendingRetakes = isAdmin() ? salesRecords.filter(s => s.retakeStatus === 'pending') : [];
+            const retakeNotesHtml = pendingRetakes.map(x => retakeRequestCardHtml(x, 'notif-req-card')).join('');
+
+            document.getElementById('notificationsBody').innerHTML = retakeNotesHtml + (lowItems.length
                 ? lowItems.map(it => `<div class="payment-subcard"><div><strong>${it.name}</strong><span>Shelf: ${it.shelf} • ${it.inStock} left (Reorder at ${it.reorderAt ?? 3})</span></div></div>`).join('')
-                : `<p style="font-size:13.5px; color:var(--text-muted);">No low-stock notifications.</p>`;
+                : (pendingRetakes.length ? '' : `<p style="font-size:13.5px; color:var(--text-muted);">No low-stock notifications.</p>`));
+
+            renderBell();
         }
 
         // Apply remote Realtime Database updates
