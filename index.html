@@ -224,7 +224,19 @@
         .req-actions { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
         .req-actions .btn-teal, .req-actions .btn-danger-sm, .req-actions .btn-light { padding: 6px 12px; font-size: 12px; }
         .notif-req-card { border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; margin-bottom: 10px; }
-        .cloud-status { color: #cbd5e1; font-size: 12.5px; }
+        .cloud-status { display: none !important; }
+        .profile-btn { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; padding: 4px 10px 4px 5px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500; }
+        .profile-btn:hover { background: rgba(255,255,255,0.16); }
+        .profile-avatar { width: 26px; height: 26px; border-radius: 50%; background: #e5a82e; color: #111827; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+        .profile-caret { font-size: 10px; opacity: 0.8; }
+        .profile-menu { display: none; position: fixed; z-index: 500; width: 250px; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,0.28); overflow: hidden; }
+        .profile-menu-head { display: flex; align-items: center; gap: 12px; padding: 14px; border-bottom: 1px solid #e2e8f0; }
+        .profile-menu-head .profile-avatar { width: 40px; height: 40px; font-size: 15px; }
+        .profile-menu-name { font-size: 14px; font-weight: 800; }
+        .profile-menu-sub { font-size: 12px; color: #64748b; margin-top: 2px; }
+        .profile-menu-role { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #e6f4f1; color: #0f766e; }
+        .profile-menu-item { display: block; width: 100%; text-align: left; padding: 11px 14px; background: #fff; border: 0; font-size: 13.5px; font-weight: 600; color: #b91c1c; cursor: pointer; }
+        .profile-menu-item:hover { background: #fef2f2; }
         .session-user-label { color: #e2e8f0; font-size: 13px; font-weight: 500; }
 
         .sign-out-btn {
@@ -891,8 +903,11 @@
             <div class="top-nav-right">
                 <span class="bell-indicator" id="bellBtn" title="Notifications" onclick="toggleBellPanel(event)">🔔<span class="bell-badge" id="bellBadge" style="display:none;">0</span></span>
                 <span class="cloud-status" id="cloudStatusText">Cloud: connecting...</span>
-                <span class="session-user-label" id="topSessionUser">Administrator (admin)</span>
-                <button class="sign-out-btn" id="signOutBtn">Sign out</button>
+                <button type="button" class="profile-btn" id="profileBtn" onclick="toggleProfileMenu(event)">
+                    <span class="profile-avatar" id="topAvatar">A</span>
+                    <span id="topSessionUser">Administrator (admin)</span>
+                    <span class="profile-caret">▼</span>
+                </button>
             </div>
         </header>
 
@@ -1617,6 +1632,19 @@
         </div>
     </div>
 
+    <!-- Profile dropdown -->
+    <div class="profile-menu" id="profileMenu">
+        <div class="profile-menu-head">
+            <span class="profile-avatar" id="profMenuAvatar">A</span>
+            <div>
+                <div class="profile-menu-name" id="profMenuName">Administrator</div>
+                <div class="profile-menu-sub" id="profMenuUser">@admin</div>
+                <span class="profile-menu-role" id="profMenuRole">Admin</span>
+            </div>
+        </div>
+        <button type="button" class="profile-menu-item" id="signOutBtn">Sign out</button>
+    </div>
+
     <!-- Bell dropdown (pending retake / replace requests) -->
     <div class="bell-panel" id="bellPanel"></div>
 
@@ -1911,6 +1939,7 @@
         });
 
         document.getElementById('signOutBtn').addEventListener('click', () => {
+            closeProfileMenu();
             sessionStorage.removeItem('bsp_session_v4');
             currentUser = null;
             document.getElementById('dashboardApp').style.display = 'none';
@@ -1923,6 +1952,13 @@
 
             document.getElementById('navShopName').textContent = shopConfig.shopName || 'BookShop Pro';
             document.getElementById('topSessionUser').textContent = `${userObj.name} (${userObj.username})`;
+            const initials = String(userObj.name || userObj.username || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+            document.getElementById('topAvatar').textContent = initials;
+            document.getElementById('profMenuAvatar').textContent = initials;
+            document.getElementById('profMenuName').textContent = userObj.name || userObj.username;
+            document.getElementById('profMenuUser').textContent = '@' + userObj.username;
+            document.getElementById('profMenuRole').textContent = adminFlag ? 'Administrator' : 'Staff';
+            closeProfileMenu();
             document.getElementById('sessionRoleTitle').textContent = adminFlag ? 'Manager: Administrator' : `Staff: ${userObj.name}`;
             document.getElementById('sessionAvatar').textContent = adminFlag ? 'A' : 'SS';
             document.getElementById('liveDatePill').textContent = new Date().toLocaleDateString('en-GB', {
@@ -2508,8 +2544,31 @@
                 <div class="bell-panel-foot"><button type="button" class="btn-outline" style="padding:6px 12px; font-size:12px;" onclick="closeBellPanel(); switchNav('tabNotifications')">Open all notifications</button></div>`;
         }
 
+        function toggleProfileMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('profileMenu');
+            if (menu.style.display === 'block') { closeProfileMenu(); return; }
+            closeBellPanel();
+            const r = document.getElementById('profileBtn').getBoundingClientRect();
+            menu.style.display = 'block';
+            const w = menu.offsetWidth;
+            menu.style.top = (r.bottom + 10) + 'px';
+            menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+        }
+
+        function closeProfileMenu() {
+            const menu = document.getElementById('profileMenu');
+            if (menu) menu.style.display = 'none';
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('profileMenu');
+            if (menu && menu.style.display === 'block' && !menu.contains(e.target) && !e.target.closest('#profileBtn')) closeProfileMenu();
+        });
+
         function toggleBellPanel(ev) {
             if (ev) ev.stopPropagation();
+            closeProfileMenu();
             if (!isAdmin()) { switchNav('tabNotifications'); return; }
             const panel = document.getElementById('bellPanel');
             if (panel.style.display === 'block') { closeBellPanel(); return; }
